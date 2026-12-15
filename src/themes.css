@@ -1,0 +1,173 @@
+/**
+ * Theme tokens
+ * - white-dwarf: light Party-inspired palette
+ * - black-hole: dark grey + orange
+ *
+ * Shared: fonts, radii, weights, tracking (sizes stay stable across themes)
+ * Per-theme: colors only
+ */
+
+:root,
+[data-theme="white-dwarf"],
+[data-theme="black-hole"] {
+  --font: "Lato", "Helvetica Neue", Helvetica, sans-serif;
+  --display: "Nunito", "Lato", "Helvetica Neue", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --radius: 22px;
+  --radius-pill: 999px;
+  --heading-transform: uppercase;
+  --heading-tracking: -0.03em;
+  --heading-weight: 800;
+}
+
+:root,
+[data-theme="white-dwarf"] {
+  --fg: #261e45;
+  --text: #261e45;
+  --muted: #5c5678;
+  --faint: #8a84a3;
+  --border: #d5dff0;
+  --border-strong: #b8c5dc;
+  --paper: #eef4ff;
+  --paper-home: #e8f0ff;
+  --surface: #ffffff;
+  --wash: #e4ecfb;
+  --wash-soft: #dce6f8;
+  --ink: #261e45;
+  --accent: #ff5e00;
+  --accent-deep: #e55400;
+  --accent-soft: #ffe3d4;
+  --accent-alt: #bf6dff;
+  --peach: #ffba00;
+  --notice: #fffb8c;
+  --danger: #cf2e2e;
+}
+
+[data-theme="black-hole"] {
+  /* Grey ladder (like Party’s blue shades) — darkest → lightest */
+  --paper: #111111; /* page canvas */
+  --wash: #1a1a1a; /* left nav */
+  --paper-home: #202020; /* topbar */
+  --wash-soft: #2a2a2a; /* quiet panels / stage bed */
+  --surface: #353535; /* elevated cards */
+  --border: #3f3f3f;
+  --border-strong: #555555;
+  --fg: #f4f4f4;
+  --text: #ececec;
+  --muted: #9c9c9c;
+  --faint: #6f6f6f;
+  --ink: #f4f4f4;
+  --accent: #ff3d00;
+  --accent-deep: #ff5620;
+  --accent-soft: rgba(255, 61, 0, 0.22);
+  --accent-alt: #ff8a66;
+  --peach: #ff8a66;
+  --notice: rgba(255, 61, 0, 0.2);
+  --danger: #ff5c5c;
+}
+
+[data-theme="black-hole"] .nav {
+  position: relative;
+  z-index: 1;
+  background: var(--wash);
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 6px 0 18px -10px rgba(0, 0, 0, 0.5);
+}
+
+[data-theme="black-hole"] .nav__link--on {
+  background: var(--surface);
+  border-color: rgba(255, 61, 0, 0.28);
+  box-shadow: 0 10px 22px -16px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="black-hole"] .topbar {
+  background: color-mix(in srgb, var(--paper-home) 84%, transparent);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="black-hole"] .topbar__link--on,
+[data-theme="black-hole"] .theme-switch__btn--on {
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+[data-theme="black-hole"] .btn:hover {
+  background: #f0f0f0;
+  border-color: #f0f0f0;
+  color: #1a1a1a;
+}
+
+[data-theme="black-hole"] .btn--primary:hover {
+  background: var(--accent-deep);
+  border-color: var(--accent-deep);
+  color: #fff;
+}
+
+[data-theme="black-hole"] .brand__mark {
+  color: #fff;
+}
+
+[data-theme="black-hole"] .nav__glyph {
+  background: #2f2f2f;
+  color: #f4f4f4;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+[data-theme="black-hole"] .nav__link--on .nav__glyph {
+  background: var(--accent);
+  color: #fff;
+}
+
+[data-theme="black-hole"] .eyebrow,
+[data-theme="black-hole"] .nav__link--on .nav__pip {
+  color: var(--accent);
+}
+
+@media (max-width: 960px) {
+  [data-theme="black-hole"] .nav {
+    border-right: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.5);
+  }
+}
+
+[data-theme="black-hole"] .shell {
+  background: var(--wash-soft);
+  border: 1px solid var(--border);
+  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.65);
+}
+
+[data-theme="black-hole"] .stage {
+  background: var(--wash-soft);
+}
+
+[data-theme="black-hole"] .panel,
+[data-theme="black-hole"] .metric,
+[data-theme="black-hole"] .howto__step,
+[data-theme="black-hole"] .login-panel {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+[data-theme="black-hole"] .panel--quiet {
+  background: #2f2f2f;
+  border-color: var(--border);
+}
+
+[data-theme="black-hole"] .chips li {
+  background: var(--surface);
+  border-color: var(--border-strong);
+}
+
+[data-theme="black-hole"] input,
+[data-theme="black-hole"] select {
+  background: #2c2c2c;
+  border-color: var(--border-strong);
+  color: var(--fg);
+}
+
+[data-theme="black-hole"] ::selection {
+  background: rgba(255, 61, 0, 0.35);
+  color: #fff;
+}
