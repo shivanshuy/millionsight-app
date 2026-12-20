@@ -30,6 +30,7 @@
   --border: #d5dff0;
   --border-strong: #b8c5dc;
   --paper: #eef4ff;
+  --canvas: #f7f9ff;
   --paper-home: #e8f0ff;
   --surface: #ffffff;
   --wash: #e4ecfb;
@@ -39,14 +40,21 @@
   --accent-deep: #e55400;
   --accent-soft: #ffe3d4;
   --accent-alt: #bf6dff;
+  --copilot: #6d7cff;
+  --copilot-mid: #9b5cff;
+  --copilot-deep: #2fd0c0;
   --peach: #ffba00;
   --notice: #fffb8c;
   --danger: #cf2e2e;
+  --scroll-track: #e8eefb;
+  --scroll-thumb: #c3b8e8;
+  --scroll-thumb-hover: #ff5e00;
 }
 
 [data-theme="black-hole"] {
   /* Grey ladder (like Party’s blue shades) — darkest → lightest */
   --paper: #111111; /* page canvas */
+  --canvas: #111111;
   --wash: #1a1a1a; /* left nav */
   --paper-home: #202020; /* topbar */
   --wash-soft: #2a2a2a; /* quiet panels / stage bed */
@@ -62,9 +70,15 @@
   --accent-deep: #ff5620;
   --accent-soft: rgba(255, 61, 0, 0.22);
   --accent-alt: #ff8a66;
+  --copilot: #7a86ff;
+  --copilot-mid: #b06bff;
+  --copilot-deep: #3de0cf;
   --peach: #ff8a66;
   --notice: rgba(255, 61, 0, 0.2);
   --danger: #ff5c5c;
+  --scroll-track: #242424;
+  --scroll-thumb: #5a5a5a;
+  --scroll-thumb-hover: #ff3d00;
 }
 
 [data-theme="black-hole"] .nav {
@@ -125,10 +139,14 @@
 }
 
 @media (max-width: 960px) {
-  [data-theme="black-hole"] .nav {
-    border-right: 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.5);
+  [data-theme="black-hole"] .nav-drawer {
+    background: #1a1a1a;
+    border-right-color: rgba(255, 255, 255, 0.1);
+  }
+
+  [data-theme="black-hole"] .head-actions__menu {
+    background: #353535;
+    border-color: var(--border);
   }
 }
 
@@ -142,6 +160,39 @@
   background: var(--wash-soft);
 }
 
+[data-theme="black-hole"] .cmdbar {
+  background: linear-gradient(180deg, #2c2c2c, #242424);
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 12px 24px -18px rgba(0, 0, 0, 0.8);
+}
+
+[data-theme="black-hole"] .cmdbar__btn {
+  background: #353535;
+  border-width: 1px;
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: none;
+  color: #f4f4f4;
+}
+
+[data-theme="black-hole"] .cmdbar__btn:hover {
+  background: #3d3d3d;
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow: 0 8px 16px -14px rgba(0, 0, 0, 0.7);
+}
+
+[data-theme="black-hole"] .cmdbar__btn--primary {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 8px 16px -12px rgba(255, 61, 0, 0.7);
+}
+
+[data-theme="black-hole"] .cmdbar__btn--primary:hover {
+  background: var(--accent-deep);
+  border-color: var(--accent-deep);
+  color: #fff;
+}
+
 [data-theme="black-hole"] .panel,
 [data-theme="black-hole"] .metric,
 [data-theme="black-hole"] .howto__step,
@@ -150,9 +201,79 @@
   border-color: var(--border);
 }
 
+[data-theme="black-hole"] .help-roles article,
+[data-theme="black-hole"] .help-money article,
+[data-theme="black-hole"] .help-urls article,
+[data-theme="black-hole"] .help-places article,
+[data-theme="black-hole"] .help-examples article,
+[data-theme="black-hole"] .help-dont,
+[data-theme="black-hole"] .help-path li,
+[data-theme="black-hole"] .help-facts > div,
+[data-theme="black-hole"] .help-jump button {
+  background: #2f2f2f;
+  border-color: var(--border);
+}
+
+[data-theme="black-hole"] .help-chapter {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+[data-theme="black-hole"] .howto__step code,
+[data-theme="black-hole"] .help-urls code,
+[data-theme="black-hole"] .help-places code,
+[data-theme="black-hole"] .help-url,
+[data-theme="black-hole"] .help-path code,
+[data-theme="black-hole"] .help-examples pre {
+  background: #2c2c2c;
+  border-color: var(--border);
+}
+
+[data-theme="black-hole"] .help-flow {
+  background: #242424;
+  border-color: var(--border);
+}
+
+[data-theme="black-hole"] .help-flow li {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+[data-theme="black-hole"] .help-flow__card--adv {
+  background: #2f2f2f;
+}
+
+[data-theme="black-hole"] .help-flow li.help-flow__card--key {
+  background: rgba(255, 61, 0, 0.16);
+  border-color: rgba(255, 61, 0, 0.35);
+}
+
+[data-theme="black-hole"] .help-flow__card--ms:last-child {
+  background: rgba(255, 61, 0, 0.16);
+  border-color: rgba(255, 61, 0, 0.35);
+}
+
+[data-theme="black-hole"] .menu-btn {
+  background: #242424;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f4f4f4;
+}
+
+[data-theme="black-hole"] .menu-btn--open {
+  background: #353535;
+  border-color: rgba(255, 61, 0, 0.45);
+  color: var(--accent);
+}
+
 [data-theme="black-hole"] .panel--quiet {
   background: #2f2f2f;
   border-color: var(--border);
+}
+
+[data-theme="black-hole"] th {
+  background: #2a2a2a;
+  color: #f4f4f4;
+  border-bottom-color: var(--border-strong);
 }
 
 [data-theme="black-hole"] .chips li {
