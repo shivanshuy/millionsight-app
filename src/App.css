@@ -2449,3 +2449,276 @@ tr:hover td {
     height: min(34rem, calc(100dvh - var(--topbar-h) - 1.2rem));
   }
 }
+
+/* Premium framed-sheet restyle */
+.app {
+  --topbar-h: 3.15rem;
+  background: var(--canvas);
+}
+
+.topbar {
+  min-height: var(--topbar-h);
+  padding: 0 1rem;
+  background: var(--wash);
+  border-bottom: 0;
+  backdrop-filter: none;
+}
+
+.brand__mark {
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 6px;
+  font-size: 0.78rem;
+}
+
+.brand__text strong {
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.brand__text small {
+  font-family: var(--font);
+  font-size: 0.72rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.topbar__link {
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.topbar__link--on {
+  box-shadow: inset 0 -2px 0 var(--accent);
+  background: transparent;
+}
+
+.shell {
+  margin: 0 8px 8px 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px 0 0 16px;
+  box-shadow: none;
+}
+
+.shell.login-shell {
+  margin: 0.85rem;
+  border-radius: 16px;
+}
+
+.nav {
+  padding: 1rem 0.7rem;
+  background: var(--wash);
+  border-right: 0;
+}
+
+.nav__label {
+  margin: 0.2rem 0.55rem 0.55rem;
+  font-family: var(--font);
+  font-size: 0.75rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+
+.nav__link {
+  padding: 0.48rem 0.65rem;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.nav__link--on {
+  background: var(--surface);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.nav__glyph {
+  display: none;
+}
+
+.nav__link {
+  grid-template-columns: 1fr;
+}
+
+.nav__pip {
+  display: none;
+}
+
+.stage {
+  padding: 0 1.35rem 1.1rem;
+  background: var(--surface);
+}
+
+.stage__head h1 {
+  margin-top: 0.15rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  text-transform: none;
+}
+
+.eyebrow {
+  display: none;
+}
+
+.panel,
+.metric,
+.login-panel,
+.help-roles article,
+.help-money article,
+.help-urls article {
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.panel {
+  padding: 1.1rem 1.15rem;
+}
+
+.metrics {
+  gap: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.metrics:not(.metrics--context) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.metric {
+  border: 0;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  padding: 0.95rem 1rem;
+  background: transparent;
+}
+
+.metric span {
+  font-family: var(--font);
+  font-size: 0.78rem;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 600;
+}
+
+.metric strong {
+  font-family: var(--font);
+  font-size: 1.45rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.btn,
+.cmdbar__btn {
+  border-radius: 8px;
+  min-height: 2.15rem;
+}
+
+.btn:hover {
+  transform: none;
+}
+
+input,
+select {
+  border-radius: 8px;
+  min-height: 2.35rem;
+}
+
+th {
+  font-family: var(--font);
+  font-size: 0.75rem;
+  letter-spacing: 0;
+  text-transform: none;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+}
+
+td {
+  font-variant-numeric: tabular-nums;
+}
+
+.login-copy {
+  justify-content: center;
+  background: var(--wash);
+}
+
+.login-copy h1 {
+  font-size: clamp(2rem, 3.4vw, 2.8rem);
+  line-height: 1.08;
+  text-transform: none;
+  font-weight: 700;
+}
+
+.login-panel {
+  margin: 1.5rem;
+  box-shadow: none;
+}
+
+.login-panel__orb {
+  display: none;
+}
+
+.login-panel h2 {
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.chips li {
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.date-range__live {
+  border-radius: 6px;
+}
+
+.copilot-launch {
+  border-radius: 8px;
+}
+
+.log-actions,
+.log-tabs,
+.log-filters,
+.log-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.log-filters {
+  margin-bottom: 1rem;
+}
+
+.log-filters input,
+.log-filters select {
+  min-width: 9rem;
+}
+
+.log-pager {
+  justify-content: flex-end;
+  margin-top: 0.85rem;
+}
+
+@media (max-width: 960px) {
+  .shell {
+    margin: 0;
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+  }
+
+  .metrics,
+  .metrics:not(.metrics--context) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -12,15 +12,19 @@ import type {
   ClickRow,
   ConversionRow,
   InvoiceRow,
+  LogQuery,
   Offer,
   PayoutRow,
+  PostbackLogRow,
   StatsRow,
   Summary,
   TrackingLink,
   UserAccount,
 } from "./api";
+import { CopyRow, EmptyState, IdText, LinkCopy, money, StatusPill } from "./ui";
 import "./themes.css";
 import "./App.css";
+import "./upgrade.css";
 
 type Tab =
   | "overview"
@@ -30,6 +34,7 @@ type Tab =
   | "stats"
   | "conversions"
   | "settlements"
+  | "logs"
   | "clicks"
   | "payouts"
   | "help"
@@ -67,6 +72,8 @@ function readTheme(): ThemeId {
 function applyTheme(theme: ThemeId) {
   document.documentElement.setAttribute("data-theme", theme);
   localStorage.setItem(THEME_KEY, theme);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", theme === "black-hole" ? "#111111" : "#efebe6");
 }
 
 function isEntityTab(tab: Tab): tab is EntityTab {
@@ -91,6 +98,7 @@ function isTab(value: string): value is Tab {
     "stats",
     "conversions",
     "settlements",
+    "logs",
     "clicks",
     "payouts",
     "help",
@@ -111,6 +119,7 @@ function parseHash(hash = window.location.hash, publisher = false): Route {
         "stats",
         "conversions",
         "settlements",
+        "logs",
         "help",
         "users",
         "intelligence",
@@ -168,6 +177,7 @@ const tabs = [
   ["offers", "Offers"],
   ["stats", "Stats"],
   ["conversions", "Conversions"],
+  ["logs", "Logs"],
   ["settlements", "Settlements"],
   ["intelligence", "Intelligence"],
   ["help", "Help"],
@@ -182,13 +192,21 @@ const publisherTabs = [
   ["help", "Help"],
 ] as const;
 
+const adminNavGroups: { label: string; ids: Tab[] }[] = [
+  { label: "Work", ids: ["overview", "logs", "conversions", "stats"] },
+  { label: "Network", ids: ["advertisers", "affiliates", "offers"] },
+  { label: "Money", ids: ["settlements"] },
+  { label: "System", ids: ["intelligence", "help", "users"] },
+];
+
 const titles: Record<Tab, string> = {
-  overview: "Dashboard",
+  overview: "Overview",
   advertisers: "Advertisers",
   affiliates: "Affiliates / publishers",
   offers: "Offers",
   stats: "Performance",
   conversions: "Conversions",
+  logs: "Click, conversion, and postback logs",
   settlements: "Payment and settlement",
   clicks: "Clicks",
   payouts: "Payouts",
@@ -215,7 +233,8 @@ function ThemeSwitch({ theme, onChange }: { theme: ThemeId; onChange: (t: ThemeI
   );
 }
 
-function pageTitle(tab: Tab, screen: Screen, recordName?: string) {
+function pageTitle(tab: Tab, screen: Screen, recordName?: string, publisher = false) {
+  if (tab === "overview" && screen.kind === "list") return publisher ? "Dashboard" : "Overview";
   if (!isEntityTab(tab) || screen.kind === "list") return titles[tab];
   if (screen.kind === "create") {
     if (tab === "advertisers") return "New advertiser";
@@ -270,6 +289,44 @@ const cmdIcons = {
     </CmdIcon>
   ),
 };
+
+function WorkspaceNav({
+  groups,
+  tab,
+  pending,
+}: {
+  groups: { label: string; items: readonly (readonly [Tab, string])[] }[];
+  tab: Tab;
+  pending: number;
+}) {
+  return (
+    <div className="nav__tray">
+      {groups.map((group) => (
+        <div key={group.label} className="nav__group">
+          <p className="nav__label">{group.label}</p>
+          {group.items.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={tab === id ? "nav__link nav__link--on" : "nav__link"}
+              onClick={() => navigate(id)}
+            >
+              <span className="nav__glyph" aria-hidden>
+                {label.slice(0, 1)}
+              </span>
+              <span className="nav__copy">{label}</span>
+              {id === "conversions" && pending > 0 ? (
+                <span className="nav__count">Pending {pending}</span>
+              ) : (
+                <span className="nav__pip" aria-hidden />
+              )}
+            </button>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function CommandBar({ back, children }: { back?: ReactNode; children?: ReactNode }) {
   return (
@@ -327,6 +384,17 @@ export default function App() {
   const navTabs = (isPublisher ? publisherTabs : tabs)
     .filter(([id]) => id !== "users" || me?.role === "admin" || me?.role === "operator")
     .map(([id, label]) => (id === "users" && me?.role !== "admin" ? ([id, "Access"] as const) : ([id, label] as const)));
+  const navGroups = isPublisher
+    ? [{ label: "Workspace", items: navTabs }]
+    : adminNavGroups
+        .map((group) => ({
+          label: group.label,
+          items: group.ids
+            .map((id) => navTabs.find(([tabId]) => tabId === id))
+            .filter((item): item is (typeof navTabs)[number] => Boolean(item)),
+        }))
+        .filter((group) => group.items.length > 0);
+  const pendingCount = summary?.pending_conversions ?? 0;
 
   useEffect(() => {
     applyTheme(theme);
@@ -458,8 +526,8 @@ export default function App() {
       if (me?.role === "publisher") {
         const [dash, clickRows, convRows, payRows] = await Promise.all([
           api.publisherDashboard(),
-          api.publisherClicks(),
-          api.publisherConversions(),
+          api.publisherClicks(range),
+          api.publisherConversions(range),
           api.publisherPayouts(),
         ]);
         setPublisherDash(dash);
@@ -706,7 +774,7 @@ export default function App() {
             </span>
             <span className="brand__text">
               <strong>Millionsight</strong>
-              <small>TRACKING OPS</small>
+              <small>Tracking ops</small>
             </span>
           </a>
           <nav className="topbar__nav" aria-label="Primary">
@@ -728,20 +796,15 @@ export default function App() {
         <div className="shell login-shell">
           <aside className="login-copy">
             <p className="eyebrow">Tracking ops</p>
-            <h1>
-              Creative
-              <br />
-              tracking partner.
-            </h1>
+            <h1>See every click. Sync every conversion.</h1>
             <p className="lead">
-              See every click. Sync every conversion — offers, links, postbacks, and margin in one
-              quiet panel.
+              Offers, tracking links, postbacks, and margin in one operator panel.
             </p>
             <ul className="chips">
-              <li>Offers & caps</li>
+              <li>Offers</li>
               <li>Tracking links</li>
-              <li>Postback truth</li>
-              <li>Margin stats</li>
+              <li>Postbacks</li>
+              <li>Margin</li>
             </ul>
           </aside>
 
@@ -849,7 +912,7 @@ export default function App() {
             <form className="panel login-panel" id="login" onSubmit={onLogin}>
               <div className="login-panel__orb" aria-hidden />
               <p className="eyebrow">Operator access</p>
-              <h2>It all starts with a login.</h2>
+              <h2>Sign in to the panel</h2>
               <label>
                 Username or email
                 <input name="identifier" autoComplete="username" required />
@@ -941,6 +1004,11 @@ export default function App() {
           New
         </button>
       )}
+      {!isPublisher && tab === "overview" && pendingCount > 0 && (
+        <button type="button" className="cmdbar__btn cmdbar__btn--primary" onClick={() => navigate("conversions")}>
+          Review pending
+        </button>
+      )}
       <button type="button" className="cmdbar__btn" onClick={() => void refresh()}>
         {cmdIcons.refresh}
         Refresh
@@ -949,7 +1017,7 @@ export default function App() {
   );
 
   return (
-    <div className={menuOpen ? "app app--menu-open" : "app"}>
+    <div className={menuOpen ? "app app--authed app--menu-open" : "app app--authed"}>
       <header className="topbar">
         <button
           type="button"
@@ -982,22 +1050,9 @@ export default function App() {
           </span>
           <span className="brand__text">
             <strong>Millionsight</strong>
-            <small>TRACKING OPS</small>
+            <small>Tracking ops</small>
           </span>
         </a>
-
-        <nav className="topbar__nav" aria-label="Primary">
-          {navTabs.map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              className={tab === id ? "topbar__link topbar__link--on" : "topbar__link"}
-              onClick={() => navigate(id)}
-            >
-              {label}
-            </button>
-          ))}
-        </nav>
 
         <div className="topbar__actions">
           {!isPublisher && (
@@ -1052,23 +1107,7 @@ export default function App() {
         className={menuOpen ? "nav-drawer nav-drawer--open" : "nav-drawer"}
         aria-hidden={!menuOpen}
       >
-        <p className="nav__label">Workspace</p>
-        <div className="nav__tray">
-          {navTabs.map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              className={tab === id ? "nav__link nav__link--on" : "nav__link"}
-              onClick={() => navigate(id)}
-            >
-              <span className="nav__glyph" aria-hidden>
-                {label.slice(0, 1)}
-              </span>
-              <span className="nav__copy">{label}</span>
-              <span className="nav__pip" aria-hidden />
-            </button>
-          ))}
-        </div>
+        <WorkspaceNav groups={navGroups} tab={tab} pending={isPublisher ? 0 : pendingCount} />
         <div className="nav-drawer__foot">
           <ThemeSwitch theme={theme} onChange={setTheme} />
         </div>
@@ -1076,23 +1115,7 @@ export default function App() {
 
       <div className="shell">
         <aside className="nav">
-          <p className="nav__label">Workspace</p>
-          <div className="nav__tray">
-            {navTabs.map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                className={tab === id ? "nav__link nav__link--on" : "nav__link"}
-                onClick={() => navigate(id)}
-              >
-                <span className="nav__glyph" aria-hidden>
-                  {label.slice(0, 1)}
-                </span>
-                <span className="nav__copy">{label}</span>
-                <span className="nav__pip" aria-hidden />
-              </button>
-            ))}
-          </div>
+          <WorkspaceNav groups={navGroups} tab={tab} pending={isPublisher ? 0 : pendingCount} />
         </aside>
 
         <main
@@ -1112,8 +1135,30 @@ export default function App() {
                   {isEntityTab(tab) && screen.kind !== "list" ? `${tab} · ${screen.kind}` : tab}
                 </p>
                 <h1>
-                  {tab === "users" && me?.role !== "admin" ? "Your access" : pageTitle(tab, screen, recordName)}
+                  {tab === "users" && me?.role !== "admin"
+                    ? "Your access"
+                    : pageTitle(tab, screen, recordName, isPublisher)}
                 </h1>
+                {!isPublisher && tab === "overview" && summary && screen.kind === "list" && (
+                  <p className="finding">
+                    {pendingCount > 0 ? (
+                      <>
+                        <strong>
+                          {pendingCount} conversion{pendingCount === 1 ? "" : "s"} waiting for review
+                        </strong>
+                        {` · Margin ${money(summary.margin)} in this range`}
+                      </>
+                    ) : (
+                      <>No conversions waiting for review · Margin {money(summary.margin)} in this range</>
+                    )}
+                  </p>
+                )}
+                {isPublisher && tab === "overview" && publisherDash && (
+                  <p className="finding">
+                    Payout <strong>{money(publisherDash.payout)}</strong>
+                    {` · ${publisherDash.offers.length} offer${publisherDash.offers.length === 1 ? "" : "s"} ready to run`}
+                  </p>
+                )}
               </div>
               <div className="head-actions" ref={headActionsRef}>
                 <button
@@ -1154,7 +1199,7 @@ export default function App() {
                   ["Clicks", publisherDash.clicks],
                   ["Approved conversions", publisherDash.conversions],
                   ["CR", `${publisherDash.cr_percent}%`],
-                  ["Payout", `₹${publisherDash.payout}`],
+                  ["Payout", money(publisherDash.payout)],
                 ]}
               />
               <section className="panel panel--fill">
@@ -1162,40 +1207,57 @@ export default function App() {
                   <h2>Your offers and links</h2>
                 </div>
                 {publisherDash.offers.length ? (
-                  <div className="table-wrap">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Offer</th>
-                          <th>Clicks</th>
-                          <th>Conv</th>
-                          <th>CR</th>
-                          <th>Payout</th>
-                          <th>Tracking link</th>
-                          <th>Status</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {publisherDash.offers.map((o) => (
-                          <tr key={o.offer_id}>
-                            <td>{o.offer_name}</td>
-                            <td>{o.clicks}</td>
-                            <td>{o.conversions}</td>
-                            <td>{o.cr_percent}%</td>
-                            <td>₹{o.payout}</td>
-                            <td>
-                              <a className="table-link" href={o.tracking_url} target="_blank" rel="noreferrer">
-                                {o.tracking_url}
-                              </a>
-                            </td>
-                            <td>{o.status}</td>
+                  <>
+                    <div className="table-wrap hide-phone-table">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Offer</th>
+                            <th className="num">Clicks</th>
+                            <th className="num">Conv</th>
+                            <th className="num">CR</th>
+                            <th className="num">Payout</th>
+                            <th>Tracking link</th>
+                            <th>Status</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                        </thead>
+                        <tbody>
+                          {publisherDash.offers.map((o) => (
+                            <tr key={o.offer_id}>
+                              <td>{o.offer_name}</td>
+                              <td className="num">{o.clicks}</td>
+                              <td className="num">{o.conversions}</td>
+                              <td className="num">{o.cr_percent}%</td>
+                              <td className="num">{money(o.payout)}</td>
+                              <td>
+                                <LinkCopy url={o.tracking_url} />
+                              </td>
+                              <td>
+                                <StatusPill value={o.status} />
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <div className="table-cards show-phone-cards">
+                      {publisherDash.offers.map((o) => (
+                        <article key={o.offer_id} className="table-card">
+                          <div className="table-card__top">
+                            <strong>{o.offer_name}</strong>
+                            <span>{money(o.payout)}</span>
+                          </div>
+                          <p className="table-card__meta">
+                            {o.clicks} clicks · {o.conversions} conv · {o.cr_percent}% CR
+                          </p>
+                          <LinkCopy url={o.tracking_url} />
+                          <StatusPill value={o.status} />
+                        </article>
+                      ))}
+                    </div>
+                  </>
                 ) : (
-                  <p className="muted empty">No active offers yet.</p>
+                  <EmptyState>No active offers yet. Ask the network operator to assign an offer.</EmptyState>
                 )}
               </section>
             </>
@@ -1203,27 +1265,150 @@ export default function App() {
 
           {!isPublisher && tab === "overview" && summary && (
             <>
-              <DateRangeBar from={dateFrom} to={dateTo} onFrom={setDateFrom} onTo={setDateTo} live />
+              <div className="overview-toolbar">
+                <DateRangeBar from={dateFrom} to={dateTo} onFrom={setDateFrom} onTo={setDateTo} live />
+              </div>
               <section className="metrics">
                 {(
                   [
-                    ["Advertisers", summary.advertisers],
-                    ["Live affiliates", summary.live_affiliates],
-                    ["Live offers", summary.live_offers],
-                    ["Clicks", summary.clicks],
-                    ["Approved conversions", summary.conversions],
-                    ["Pending review", summary.pending_conversions ?? 0],
-                    ["Revenue", `₹${summary.revenue}`],
-                    ["Cost", `₹${summary.cost}`],
-                    ["Margin", `₹${summary.margin}`],
+                    ["Advertisers", summary.advertisers, ""],
+                    ["Live affiliates", summary.live_affiliates, ""],
+                    ["Live offers", summary.live_offers, ""],
+                    ["Clicks", summary.clicks, ""],
+                    ["Approved conversions", summary.conversions, ""],
+                    [
+                      "Pending review",
+                      summary.pending_conversions ?? 0,
+                      (summary.pending_conversions ?? 0) > 0 ? "metric--lead metric--pending" : "",
+                    ],
+                    ["Revenue", money(summary.revenue), ""],
+                    ["Cost", money(summary.cost), ""],
+                    ["Margin", money(summary.margin), "metric--lead metric--margin"],
                   ] as const
-                ).map(([k, v]) => (
-                  <article key={k} className="panel metric">
+                ).map(([k, v, extra]) => (
+                  <article key={k} className={`panel metric ${extra}`.trim()}>
                     <span>{k}</span>
                     <strong>{v}</strong>
                   </article>
                 ))}
               </section>
+              <div className="overview-split">
+                <section className="panel">
+                  <div className="panel__head">
+                    <h2>Pending review</h2>
+                    <a className="text-link" href="#/conversions">
+                      View all
+                    </a>
+                  </div>
+                  {conversions.filter((c) => c.status === "pending").length ? (
+                    <div className="table-wrap">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Offer</th>
+                            <th>Affiliate</th>
+                            <th className="num">Payout</th>
+                            <th>Review</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {conversions
+                            .filter((c) => c.status === "pending")
+                            .slice(0, 6)
+                            .map((c) => (
+                              <tr key={c.id}>
+                                <td>{offers.find((o) => o.id === c.offer_id)?.name || c.offer_id}</td>
+                                <td>{affiliates.find((a) => a.id === c.affiliate_id)?.name || c.affiliate_id}</td>
+                                <td className="num">{money(c.payout)}</td>
+                                <td>
+                                  <div className="users-actions">
+                                    <button
+                                      type="button"
+                                      className="btn btn--small"
+                                      onClick={() =>
+                                        void api
+                                          .approveConversion(c.id)
+                                          .then(() => refresh())
+                                          .catch((e) => setError(e instanceof Error ? e.message : "Approve failed"))
+                                      }
+                                    >
+                                      Approve
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn btn--small"
+                                      onClick={() =>
+                                        void api
+                                          .rejectConversion(c.id)
+                                          .then(() => refresh())
+                                          .catch((e) => setError(e instanceof Error ? e.message : "Reject failed"))
+                                      }
+                                    >
+                                      Reject
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <EmptyState>No conversions waiting for review in this range.</EmptyState>
+                  )}
+                </section>
+                <section className="panel">
+                  <div className="panel__head">
+                    <h2>Clicks by offer</h2>
+                    <a className="text-link" href="#/stats">
+                      View all
+                    </a>
+                  </div>
+                  {stats.length ? (
+                    <div className="table-wrap">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Offer</th>
+                            <th className="num">Clicks</th>
+                            <th className="num">Margin</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {Object.values(
+                            stats.reduce<Record<number, { name: string; clicks: number; margin: number }>>((acc, row) => {
+                              const cur = acc[row.offer_id] ?? { name: row.offer_name, clicks: 0, margin: 0 };
+                              cur.clicks += row.clicks;
+                              cur.margin += row.margin;
+                              acc[row.offer_id] = cur;
+                              return acc;
+                            }, {}),
+                          )
+                            .sort((a, b) => b.clicks - a.clicks)
+                            .slice(0, 6)
+                            .map((row) => (
+                              <tr key={row.name}>
+                                <td>{row.name}</td>
+                                <td className="num">{row.clicks}</td>
+                                <td className="num">{money(row.margin)}</td>
+                              </tr>
+                            ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <EmptyState
+                      action={
+                        <a className="text-link" href="#/offers">
+                          Open offers
+                        </a>
+                      }
+                    >
+                      No traffic in this range. Open a tracking link to record the first click.
+                    </EmptyState>
+                  )}
+                </section>
+              </div>
             </>
           )}
 
@@ -1305,8 +1490,21 @@ export default function App() {
                   ["Name", advertiser.name],
                   ["Email", advertiser.contact_email || "—"],
                   ["Status", advertiser.status],
+                  ["Postback IP allow", advertiser.postback_ip_allow || "Any IP"],
                 ]}
               />
+              {advertiser.postback_secret ? (
+                <section className="panel">
+                  <CopyRow
+                    title="Postback secret"
+                    value={advertiser.postback_secret}
+                    copyLabel="Copy postback secret"
+                  />
+                  <p className="hint">Advertisers send this token on every postback. Existing advertisers with no secret stay open.</p>
+                </section>
+              ) : (
+                <p className="muted empty">Postback secret is open. Edit the advertiser to generate one.</p>
+              )}
               <section className="panel panel--fill">
                 <div className="toolbar">
                   <h2>Offers and cap usage</h2>
@@ -1338,14 +1536,16 @@ export default function App() {
                             onClick={() => navigate("offers", { kind: "detail", id: o.offer_id })}
                           >
                             <td>{o.offer_name}</td>
-                            <td>{o.clicks}</td>
-                            <td>{o.conversions}</td>
-                            <td>{o.cr_percent}%</td>
-                            <td>₹{o.revenue}</td>
-                            <td>{o.daily_cap ?? "—"}</td>
-                            <td>{o.conversions_today}</td>
-                            <td>{o.cap_used_percent == null ? "—" : `${o.cap_used_percent}%`}</td>
-                            <td>{o.status}</td>
+                            <td className="num">{o.clicks}</td>
+                            <td className="num">{o.conversions}</td>
+                            <td className="num">{o.cr_percent}%</td>
+                            <td className="num">{money(o.revenue)}</td>
+                            <td className="num">{o.daily_cap ?? "—"}</td>
+                            <td className="num">{o.conversions_today}</td>
+                            <td className="num">{o.cap_used_percent == null ? "—" : `${o.cap_used_percent}%`}</td>
+                            <td>
+                              <StatusPill value={o.status} />
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -1449,11 +1649,9 @@ export default function App() {
                   </button>
                 </form>
                 {link && link.affiliate_id === affiliate.id && (
-                  <p className="copy copy--inline">
-                    <a href={link.tracking_url} target="_blank" rel="noreferrer">
-                      {link.tracking_url}
-                    </a>
-                  </p>
+                  <div className="copy copy--inline">
+                    <CopyRow title="Tracking URL" value={link.tracking_url} copyLabel="Copy tracking link" />
+                  </div>
                 )}
                 {affiliateDash?.offers.length ? (
                   <div className="table-wrap">
@@ -1478,22 +1676,16 @@ export default function App() {
                             >
                               {o.offer_name}
                             </td>
-                            <td>{o.clicks}</td>
-                            <td>{o.conversions}</td>
-                            <td>{o.cr_percent}%</td>
-                            <td>₹{o.payout}</td>
+                            <td className="num">{o.clicks}</td>
+                            <td className="num">{o.conversions}</td>
+                            <td className="num">{o.cr_percent}%</td>
+                            <td className="num">{money(o.payout)}</td>
                             <td>
-                              <a
-                                className="table-link"
-                                href={o.tracking_url}
-                                target="_blank"
-                                rel="noreferrer"
-                                onClick={(e) => e.stopPropagation()}
-                              >
-                                {o.tracking_url}
-                              </a>
+                              <LinkCopy url={o.tracking_url} />
                             </td>
-                            <td>{o.status}</td>
+                            <td>
+                              <StatusPill value={o.status} />
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -1615,18 +1807,36 @@ export default function App() {
                 </form>
                 {link && link.offer_id === offer.id && (
                   <div className="copy">
-                    <p>
-                      <strong>Tracking URL</strong>
-                      <br />
-                      <a href={link.tracking_url} target="_blank" rel="noreferrer">
-                        {link.tracking_url}
-                      </a>
-                    </p>
-                    <p>
-                      <strong>Postback template</strong>
-                      <br />
-                      <code>{link.postback_url_template}</code>
-                    </p>
+                    <CopyRow title="Tracking URL" value={link.tracking_url} copyLabel="Copy tracking link" />
+                    {link.tracking_url_template && (
+                      <CopyRow
+                        title="Tracking URL with sub ids"
+                        value={link.tracking_url_template}
+                        copyLabel="Copy tracking template"
+                      />
+                    )}
+                    <CopyRow
+                      title="Postback template"
+                      value={link.postback_url_template}
+                      copyLabel="Copy postback template"
+                    />
+                    {link.pixel_url_template && (
+                      <CopyRow
+                        title="Pixel"
+                        value={`<img src="${link.pixel_url_template}" width="1" height="1" alt="" />`}
+                        copyLabel="Copy pixel"
+                      />
+                    )}
+                    {link.iframe_url_template && (
+                      <CopyRow
+                        title="Iframe"
+                        value={`<iframe src="${link.iframe_url_template}" width="1" height="1"></iframe>`}
+                        copyLabel="Copy iframe"
+                      />
+                    )}
+                    {link.postback_secret && (
+                      <CopyRow title="Postback token" value={link.postback_secret} copyLabel="Copy postback token" />
+                    )}
                   </div>
                 )}
               </section>
@@ -1641,15 +1851,16 @@ export default function App() {
               </div>
               <Table
                 headers={["Offer", "Affiliate", "Clicks", "Conv", "CR%", "Cost", "Revenue", "Margin"]}
+                numeric={[2, 3, 4, 5, 6, 7]}
                 rows={stats.map((s) => [
                   s.offer_name,
                   s.affiliate_name,
                   s.clicks,
                   s.conversions,
-                  s.cr_percent,
-                  s.cost ?? s.payout,
-                  s.revenue,
-                  s.margin,
+                  `${s.cr_percent}%`,
+                  money(s.cost ?? s.payout),
+                  money(s.revenue),
+                  money(s.margin),
                 ])}
               />
               {!stats.length && (
@@ -1661,11 +1872,13 @@ export default function App() {
                 <h2>Recent clicks</h2>
               </div>
               <Table
-                headers={["Click", "Offer", "Affiliate", "Country", "Device", "OS", "Source", "Time"]}
+                headers={["Click", "Offer", "Affiliate", "Aff click", "Sub1", "Country", "Device", "OS", "Source", "Time"]}
                 rows={clicks.map((c) => [
-                  c.click_id,
+                  <IdText key={c.click_id} value={c.click_id} />,
                   offers.find((o) => o.id === c.offer_id)?.name || c.offer_id,
                   affiliates.find((a) => a.id === c.affiliate_id)?.name || c.affiliate_id,
+                  c.aff_click_id || "—",
+                  c.aff_sub1 || "—",
                   c.country || "—",
                   c.device || "—",
                   c.os || "—",
@@ -1677,13 +1890,63 @@ export default function App() {
             </section>
           )}
 
+          {tab === "logs" && !isPublisher && (
+            <LogsPanel
+              offers={offers}
+              affiliates={affiliates}
+              dateFrom={dateFrom}
+              dateTo={dateTo}
+              onFrom={setDateFrom}
+              onTo={setDateTo}
+              onError={setError}
+            />
+          )}
+
           {tab === "conversions" && (
             <section className="panel panel--fill">
               {!isPublisher && (
                 <div className="toolbar">
                   <h2>Hold, approve, or reject</h2>
                   <p className="hint">CPA conversions start pending. CPC click conversions arrive already approved.</p>
-                  <DateRangeBar from={dateFrom} to={dateTo} onFrom={setDateFrom} onTo={setDateTo} live />
+                  <div className="log-actions">
+                    <DateRangeBar from={dateFrom} to={dateTo} onFrom={setDateFrom} onTo={setDateTo} live />
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() =>
+                        void api
+                          .downloadConversionsCsv({
+                            date_from: dateFrom || undefined,
+                            date_to: dateTo || undefined,
+                          })
+                          .catch((e) => setError(e instanceof Error ? e.message : "Export failed"))
+                      }
+                    >
+                      Export CSV
+                    </button>
+                  </div>
+                </div>
+              )}
+              {isPublisher && (
+                <div className="toolbar">
+                  <h2>Your conversions</h2>
+                  <div className="log-actions">
+                    <DateRangeBar from={dateFrom} to={dateTo} onFrom={setDateFrom} onTo={setDateTo} live />
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() =>
+                        void api
+                          .downloadPublisherConversionsCsv({
+                            date_from: dateFrom || undefined,
+                            date_to: dateTo || undefined,
+                          })
+                          .catch((e) => setError(e instanceof Error ? e.message : "Export failed"))
+                      }
+                    >
+                      Export CSV
+                    </button>
+                  </div>
                 </div>
               )}
               <div className="table-wrap">
@@ -1693,9 +1956,11 @@ export default function App() {
                       <th>ID</th>
                       <th>Offer</th>
                       <th>Affiliate</th>
-                      <th>Revenue</th>
-                      <th>Payout</th>
+                      <th className="num">Revenue</th>
+                      <th className="num">Payout</th>
                       <th>Status</th>
+                      <th>Event</th>
+                      <th className="num">Sale</th>
                       <th>Payout</th>
                       <th>Invoice</th>
                       <th>Time</th>
@@ -1716,11 +1981,19 @@ export default function App() {
                             ? me?.name || c.affiliate_id
                             : affiliates.find((a) => a.id === c.affiliate_id)?.name || c.affiliate_id}
                         </td>
-                        <td>₹{c.revenue}</td>
-                        <td>₹{c.payout}</td>
-                        <td>{c.status}</td>
-                        <td>{c.payout_status || "unpaid"}</td>
-                        <td>{c.invoice_status || "unbilled"}</td>
+                        <td className="num">{money(c.revenue)}</td>
+                        <td className="num">{money(c.payout)}</td>
+                        <td>
+                          <StatusPill value={c.status} />
+                        </td>
+                        <td>{c.event || "—"}</td>
+                        <td className="num">{c.sale != null ? money(c.sale) : "—"}</td>
+                        <td>
+                          <StatusPill value={c.payout_status || "unpaid"} />
+                        </td>
+                        <td>
+                          <StatusPill value={c.invoice_status || "unbilled"} />
+                        </td>
                         <td>{stamp(c.created_at)}</td>
                         {!isPublisher && (
                           <td>
@@ -1761,7 +2034,9 @@ export default function App() {
                   </tbody>
                 </table>
               </div>
-              {!conversions.length && <p className="muted empty">No conversions yet.</p>}
+              {!conversions.length && (
+                <EmptyState>No conversions yet. CPA waits for a postback; CPC records on the click.</EmptyState>
+              )}
             </section>
           )}
 
@@ -1908,11 +2183,33 @@ export default function App() {
 
           {isPublisher && tab === "clicks" && (
             <section className="panel panel--fill">
+              <div className="toolbar">
+                <h2>Your clicks</h2>
+                <div className="log-actions">
+                  <DateRangeBar from={dateFrom} to={dateTo} onFrom={setDateFrom} onTo={setDateTo} live />
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() =>
+                      void api
+                        .downloadPublisherClicksCsv({
+                          date_from: dateFrom || undefined,
+                          date_to: dateTo || undefined,
+                        })
+                        .catch((e) => setError(e instanceof Error ? e.message : "Export failed"))
+                    }
+                  >
+                    Export CSV
+                  </button>
+                </div>
+              </div>
               <Table
-                headers={["Click", "Offer", "Country", "Device", "OS", "Source", "Time"]}
+                headers={["Click", "Offer", "Aff click", "Sub1", "Country", "Device", "OS", "Source", "Time"]}
                 rows={clicks.map((c) => [
-                  c.click_id,
+                  <IdText key={c.click_id} value={c.click_id} />,
                   publisherDash?.offers.find((o) => o.offer_id === c.offer_id)?.offer_name || c.offer_id,
+                  c.aff_click_id || "—",
+                  c.aff_sub1 || "—",
                   c.country || "—",
                   c.device || "—",
                   c.os || "—",
@@ -1943,6 +2240,251 @@ export default function App() {
   );
 }
 
+function LogsPanel({
+  offers,
+  affiliates,
+  dateFrom,
+  dateTo,
+  onFrom,
+  onTo,
+  onError,
+}: {
+  offers: Offer[];
+  affiliates: Affiliate[];
+  dateFrom: string;
+  dateTo: string;
+  onFrom: (value: string) => void;
+  onTo: (value: string) => void;
+  onError: (value: string) => void;
+}) {
+  const [kind, setKind] = useState<"clicks" | "conversions" | "postbacks">("clicks");
+  const [offerId, setOfferId] = useState("");
+  const [affiliateId, setAffiliateId] = useState("");
+  const [country, setCountry] = useState("");
+  const [device, setDevice] = useState("");
+  const [status, setStatus] = useState("");
+  const [ok, setOk] = useState("");
+  const [q, setQ] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [offset, setOffset] = useState(0);
+  const [total, setTotal] = useState(0);
+  const [clicks, setClicks] = useState<ClickRow[]>([]);
+  const [conversions, setConversions] = useState<ConversionRow[]>([]);
+  const [postbacks, setPostbacks] = useState<PostbackLogRow[]>([]);
+  const limit = 50;
+
+  function query(nextOffset = offset): LogQuery {
+    return {
+      date_from: dateFrom || undefined,
+      date_to: dateTo || undefined,
+      offer_id: offerId ? Number(offerId) : "",
+      affiliate_id: affiliateId ? Number(affiliateId) : "",
+      country: country || undefined,
+      device: device || undefined,
+      status: status || undefined,
+      ok: ok === "" ? "" : Number(ok),
+      q: q || undefined,
+      limit,
+      offset: nextOffset,
+    };
+  }
+
+  async function load(nextOffset = 0) {
+    onError("");
+    try {
+      if (kind === "clicks") {
+        const page = await api.clickPage(query(nextOffset));
+        setClicks(page.items);
+        setTotal(page.total);
+      } else if (kind === "conversions") {
+        const page = await api.conversionPage(query(nextOffset));
+        setConversions(page.items);
+        setTotal(page.total);
+      } else {
+        const page = await api.postbackPage(query(nextOffset));
+        setPostbacks(page.items);
+        setTotal(page.total);
+      }
+      setOffset(nextOffset);
+    } catch (e) {
+      onError(e instanceof Error ? e.message : "Could not load logs");
+    }
+  }
+
+  useEffect(() => {
+    void load(0);
+  }, [kind, dateFrom, dateTo]);
+
+  const pageEnd = Math.min(offset + limit, total);
+
+  return (
+    <section className="panel panel--fill">
+      <div className="toolbar">
+        <div className="log-tabs">
+          {(["clicks", "conversions", "postbacks"] as const).map((id) => (
+            <button
+              key={id}
+              type="button"
+              className={kind === id ? "btn btn--primary" : "btn"}
+              onClick={() => {
+                setKind(id);
+                setQ("");
+                setOffset(0);
+              }}
+            >
+              {id === "clicks" ? "Clicks" : id === "conversions" ? "Conversions" : "Postbacks"}
+            </button>
+          ))}
+        </div>
+        <DateRangeBar from={dateFrom} to={dateTo} onFrom={onFrom} onTo={onTo} />
+      </div>
+      <form
+        className={filtersOpen ? "log-filters log-filters--open" : "log-filters"}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void load(0);
+        }}
+      >
+        <input
+          className="log-search"
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search click id, sub id, IP"
+          aria-label="Search logs"
+        />
+        <button type="button" className="btn log-filters__toggle" onClick={() => setFiltersOpen((open) => !open)}>
+          {filtersOpen ? "Hide filters" : "Filters"}
+        </button>
+        <div className="log-filters__more">
+          <select value={offerId} onChange={(e) => setOfferId(e.target.value)} aria-label="Offer">
+            <option value="">All offers</option>
+            {offers.map((o) => (
+              <option key={o.id} value={o.id}>
+                #{o.id} {o.name}
+              </option>
+            ))}
+          </select>
+          {kind !== "postbacks" && (
+            <select value={affiliateId} onChange={(e) => setAffiliateId(e.target.value)} aria-label="Affiliate">
+              <option value="">All affiliates</option>
+              {affiliates.map((a) => (
+                <option key={a.id} value={a.id}>
+                  #{a.id} {a.name}
+                </option>
+              ))}
+            </select>
+          )}
+          {kind === "clicks" && (
+            <>
+              <input value={country} onChange={(e) => setCountry(e.target.value)} placeholder="Country" aria-label="Country" />
+              <select value={device} onChange={(e) => setDevice(e.target.value)} aria-label="Device">
+                <option value="">All devices</option>
+                <option value="mobile">mobile</option>
+                <option value="desktop">desktop</option>
+                <option value="tablet">tablet</option>
+              </select>
+            </>
+          )}
+          {kind === "conversions" && (
+            <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
+              <option value="">All statuses</option>
+              <option value="pending">pending</option>
+              <option value="approved">approved</option>
+              <option value="rejected">rejected</option>
+            </select>
+          )}
+          {kind === "postbacks" && (
+            <select value={ok} onChange={(e) => setOk(e.target.value)} aria-label="Result">
+              <option value="">All results</option>
+              <option value="1">ok</option>
+              <option value="0">rejected</option>
+            </select>
+          )}
+          <button type="submit" className="btn btn--primary">
+            Apply
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() =>
+              void (kind === "clicks"
+                ? api.downloadClicksCsv(query(0))
+                : kind === "conversions"
+                  ? api.downloadConversionsCsv(query(0))
+                  : api.downloadPostbacksCsv(query(0))
+              ).catch((e) => onError(e instanceof Error ? e.message : "Export failed"))
+            }
+          >
+            Export CSV
+          </button>
+        </div>
+      </form>
+      {kind === "clicks" && (
+        <Table
+          headers={["Click", "Offer", "Affiliate", "Aff click", "Sub1", "Country", "Device", "IP", "Time"]}
+          rows={clicks.map((c) => [
+            <IdText key={c.click_id} value={c.click_id} />,
+            offers.find((o) => o.id === c.offer_id)?.name || c.offer_id,
+            affiliates.find((a) => a.id === c.affiliate_id)?.name || c.affiliate_id,
+            c.aff_click_id || "—",
+            c.aff_sub1 || "—",
+            c.country || "—",
+            c.device || "—",
+            c.ip || "—",
+            stamp(c.created_at),
+          ])}
+        />
+      )}
+      {kind === "conversions" && (
+        <Table
+          headers={["ID", "Click", "Offer", "Affiliate", "Event", "Sale", "Status", "Payout", "Time"]}
+          numeric={[5, 7]}
+          rows={conversions.map((c) => [
+            c.id,
+            <IdText key={c.click_id} value={c.click_id} />,
+            offers.find((o) => o.id === c.offer_id)?.name || c.offer_id,
+            affiliates.find((a) => a.id === c.affiliate_id)?.name || c.affiliate_id,
+            c.event || "—",
+            c.sale != null ? money(c.sale) : "—",
+            <StatusPill key={`${c.id}-status`} value={c.status} />,
+            money(c.payout),
+            stamp(c.created_at),
+          ])}
+        />
+      )}
+      {kind === "postbacks" && (
+        <Table
+          headers={["ID", "Click", "Offer", "Channel", "Method", "IP", "Result", "Message", "Time"]}
+          rows={postbacks.map((p) => [
+            p.id,
+            p.click_id ? <IdText key={p.click_id} value={p.click_id} /> : "—",
+            p.offer_id || "—",
+            p.channel,
+            p.method,
+            p.ip || "—",
+            <StatusPill key={`${p.id}-ok`} value={p.ok ? "ok" : "rejected"} />,
+            p.message,
+            stamp(p.created_at),
+          ])}
+        />
+      )}
+      {!total && <p className="muted empty">No rows match these filters.</p>}
+      <div className="log-pager">
+        <span className="muted">
+          {total ? `${offset + 1}–${pageEnd} of ${total}` : "0 rows"}
+        </span>
+        <button type="button" className="btn" disabled={offset <= 0} onClick={() => void load(Math.max(0, offset - limit))}>
+          Previous
+        </button>
+        <button type="button" className="btn" disabled={pageEnd >= total} onClick={() => void load(offset + limit)}>
+          Next
+        </button>
+      </div>
+    </section>
+  );
+}
+
 function ListPage({
   headers,
   rows,
@@ -1954,6 +2496,10 @@ function ListPage({
   onOpen: (id: number) => void;
   empty: string;
 }) {
+  const statusIndex = headers.findIndex((header) => header.toLowerCase() === "status");
+  const numeric = headers
+    .map((header, index) => (/^(id|rev|pay|clicks|conv|cr|revenue|payout|cost|margin|sale|cap)$/i.test(header) ? index : -1))
+    .filter((index) => index >= 0);
   return (
     <section className="panel panel--fill">
       <p className="muted list-hint">Select a row to open details.</p>
@@ -1962,8 +2508,10 @@ function ListPage({
           <table>
             <thead>
               <tr>
-                {headers.map((h) => (
-                  <th key={h}>{h}</th>
+                {headers.map((h, index) => (
+                  <th key={h} className={numeric.includes(index) ? "num" : undefined}>
+                    {h}
+                  </th>
                 ))}
               </tr>
             </thead>
@@ -1971,7 +2519,9 @@ function ListPage({
               {rows.map((r) => (
                 <tr key={r.id} className="clickable" onClick={() => onOpen(r.id)}>
                   {r.cells.map((c, j) => (
-                    <td key={j}>{c}</td>
+                    <td key={j} className={numeric.includes(j) ? "num" : undefined}>
+                      {j === statusIndex ? <StatusPill value={c} /> : /^(rev|pay)$/i.test(headers[j] || "") ? money(c) : c}
+                    </td>
                   ))}
                 </tr>
               ))}
@@ -1979,7 +2529,7 @@ function ListPage({
           </table>
         </div>
       ) : (
-        <p className="muted empty">{empty}</p>
+        <EmptyState>{empty}</EmptyState>
       )}
     </section>
   );
@@ -2244,6 +2794,8 @@ function AdvertiserForm({
           name: String(fd.get("name")),
           contact_email: String(fd.get("email") || "") || undefined,
           status: String(fd.get("status") || "active"),
+          postback_secret: String(fd.get("postback_secret") || ""),
+          postback_ip_allow: String(fd.get("postback_ip_allow") || ""),
         });
       }}
     >
@@ -2254,6 +2806,25 @@ function AdvertiserForm({
       <label>
         Email
         <input name="email" placeholder="ops@finsave.test" defaultValue={initial?.contact_email || ""} />
+      </label>
+      <label>
+        Postback secret
+        <input
+          className="mono"
+          name="postback_secret"
+          placeholder="Leave blank to auto-generate"
+          defaultValue={initial?.postback_secret || ""}
+        />
+      </label>
+      <label>
+        Postback IP allow-list
+        <input
+          className="mono"
+          name="postback_ip_allow"
+          placeholder="203.0.113.10, 198.51.100.0/24"
+          defaultValue={initial?.postback_ip_allow || ""}
+        />
+        <span className="hint">Comma-separated IPs or CIDR ranges. Leave blank to accept any IP.</span>
       </label>
       <StatusField value={initial?.status} />
     </FormShell>
@@ -2499,14 +3070,24 @@ function DateRangeBar({
   );
 }
 
-function Table({ headers, rows }: { headers: string[]; rows: (string | number)[][] }) {
+function Table({
+  headers,
+  rows,
+  numeric = [],
+}: {
+  headers: string[];
+  rows: ReactNode[][];
+  numeric?: number[];
+}) {
   return (
     <div className="table-wrap">
       <table>
         <thead>
           <tr>
-            {headers.map((h) => (
-              <th key={h}>{h}</th>
+            {headers.map((h, index) => (
+              <th key={h} className={numeric.includes(index) ? "num" : undefined}>
+                {h}
+              </th>
             ))}
           </tr>
         </thead>
@@ -2514,7 +3095,9 @@ function Table({ headers, rows }: { headers: string[]; rows: (string | number)[]
           {rows.map((r, i) => (
             <tr key={i}>
               {r.map((c, j) => (
-                <td key={j}>{c}</td>
+                <td key={j} className={numeric.includes(j) ? "num" : undefined}>
+                  {c}
+                </td>
               ))}
             </tr>
           ))}

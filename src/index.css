@@ -1,9 +1,14 @@
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
 html,
 body,
 #root {
   height: 100%;
   min-height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
 }
 
 body {

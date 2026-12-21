@@ -113,6 +113,16 @@ export function HelpGuide() {
 
   return (
     <section className="panel help-docs panel--fill">
+      <label className="help-docs__pick">
+        Article
+        <select value={articleId} onChange={(event) => setArticleId(event.target.value as HelpArticleId)}>
+          {ARTICLES.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.label}
+            </option>
+          ))}
+        </select>
+      </label>
       <aside className="help-docs__nav" aria-label="Help articles">
         <p className="help-docs__nav-label">Help</p>
         <nav className="help-docs__articles">

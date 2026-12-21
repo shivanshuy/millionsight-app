@@ -54,6 +54,55 @@ function qs(range?: DateRange) {
   return text ? `?${text}` : "";
 }
 
+export type LogQuery = DateRange & {
+  offer_id?: number | "";
+  affiliate_id?: number | "";
+  country?: string;
+  device?: string;
+  status?: string;
+  ok?: number | "";
+  q?: string;
+  limit?: number;
+  offset?: number;
+};
+
+function logQs(query: LogQuery) {
+  const params = new URLSearchParams();
+  if (query.date_from) params.set("date_from", query.date_from);
+  if (query.date_to) params.set("date_to", query.date_to);
+  if (query.offer_id) params.set("offer_id", String(query.offer_id));
+  if (query.affiliate_id) params.set("affiliate_id", String(query.affiliate_id));
+  if (query.country) params.set("country", query.country);
+  if (query.device) params.set("device", query.device);
+  if (query.status) params.set("status", query.status);
+  if (query.ok === 0 || query.ok === 1) params.set("ok", String(query.ok));
+  if (query.q) params.set("q", query.q);
+  if (query.limit != null) params.set("limit", String(query.limit));
+  if (query.offset != null) params.set("offset", String(query.offset));
+  const text = params.toString();
+  return text ? `?${text}` : "";
+}
+
+export async function downloadCsv(path: string, filename: string) {
+  const headers = new Headers();
+  const t = token();
+  if (t) headers.set("Authorization", `Bearer ${t}`);
+  const res = await fetch(`${API}${path}`, { headers });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(errorMessage(text, res.statusText));
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 export const api = {
   base: API,
   demoLanding: `${API}/demo/landing`,
@@ -95,6 +144,17 @@ export const api = {
   stats: (range?: DateRange) => req<StatsRow[]>(`/api/stats${qs(range)}`),
   clicks: (range?: DateRange) => req<ClickRow[]>(`/api/clicks${qs(range)}`),
   conversions: (range?: DateRange) => req<ConversionRow[]>(`/api/conversions${qs(range)}`),
+  clickPage: (params: LogQuery) => req<ClickPage>(`/api/clicks/page${logQs(params)}`),
+  conversionPage: (params: LogQuery) => req<ConversionPage>(`/api/conversions/page${logQs(params)}`),
+  postbackPage: (params: LogQuery) => req<PostbackPage>(`/api/postbacks/page${logQs(params)}`),
+  downloadClicksCsv: (params: LogQuery) => downloadCsv(`/api/clicks.csv${logQs(params)}`, "clicks.csv"),
+  downloadConversionsCsv: (params: LogQuery) =>
+    downloadCsv(`/api/conversions.csv${logQs(params)}`, "conversions.csv"),
+  downloadPostbacksCsv: (params: LogQuery) => downloadCsv(`/api/postbacks.csv${logQs(params)}`, "postbacks.csv"),
+  downloadPublisherClicksCsv: (params: LogQuery) =>
+    downloadCsv(`/api/publisher/clicks.csv${logQs(params)}`, "publisher-clicks.csv"),
+  downloadPublisherConversionsCsv: (params: LogQuery) =>
+    downloadCsv(`/api/publisher/conversions.csv${logQs(params)}`, "publisher-conversions.csv"),
   approveConversion: (id: number) =>
     req<ConversionRow>(`/api/conversions/${id}/approve`, { method: "POST" }),
   rejectConversion: (id: number) =>
@@ -108,8 +168,8 @@ export const api = {
     req<InvoiceRow>("/api/invoices", { method: "POST", body: JSON.stringify({ party_id, note }) }),
   markInvoicePaid: (id: number) => req<InvoiceRow>(`/api/invoices/${id}/paid`, { method: "POST" }),
   publisherDashboard: () => req<AffiliateDashboard>("/api/publisher/dashboard"),
-  publisherClicks: () => req<ClickRow[]>("/api/publisher/clicks"),
-  publisherConversions: () => req<ConversionRow[]>("/api/publisher/conversions"),
+  publisherClicks: (range?: DateRange) => req<ClickRow[]>(`/api/publisher/clicks${qs(range)}`),
+  publisherConversions: (range?: DateRange) => req<ConversionRow[]>(`/api/publisher/conversions${qs(range)}`),
   publisherPayouts: () => req<PayoutRow[]>("/api/publisher/payouts"),
   advertisers: () => req<Advertiser[]>("/api/advertisers"),
   advertiser: (id: number) => req<Advertiser>(`/api/advertisers/${id}`),
@@ -208,6 +268,8 @@ export type Advertiser = {
   name: string;
   contact_email?: string | null;
   status: string;
+  postback_secret?: string | null;
+  postback_ip_allow?: string | null;
   created_at?: string | null;
 };
 
@@ -252,6 +314,14 @@ export type ClickRow = {
   device?: string | null;
   os?: string | null;
   source?: string | null;
+  aff_click_id?: string | null;
+  aff_sub1?: string | null;
+  aff_sub2?: string | null;
+  aff_sub3?: string | null;
+  aff_sub4?: string | null;
+  aff_sub5?: string | null;
+  referrer?: string | null;
+  ip?: string | null;
   created_at?: string | null;
 };
 
@@ -265,8 +335,34 @@ export type ConversionRow = {
   status: string;
   payout_status?: string;
   invoice_status?: string;
+  event?: string | null;
+  sale?: number | null;
+  currency?: string | null;
+  adv_sub1?: string | null;
+  adv_sub2?: string | null;
+  adv_sub3?: string | null;
+  adv_sub4?: string | null;
+  adv_sub5?: string | null;
   created_at?: string | null;
 };
+
+export type PostbackLogRow = {
+  id: number;
+  click_id?: string | null;
+  offer_id?: number | null;
+  advertiser_id?: number | null;
+  method: string;
+  channel: string;
+  ip?: string | null;
+  ok: number;
+  message: string;
+  payload?: string | null;
+  created_at?: string | null;
+};
+
+export type ClickPage = { items: ClickRow[]; total: number; limit: number; offset: number };
+export type ConversionPage = { items: ConversionRow[]; total: number; limit: number; offset: number };
+export type PostbackPage = { items: PostbackLogRow[]; total: number; limit: number; offset: number };
 
 export type PayoutRow = {
   id: number;
@@ -297,7 +393,11 @@ export type TrackingLink = {
   offer_id: number;
   affiliate_id: number;
   tracking_url: string;
+  tracking_url_template?: string;
   postback_url_template: string;
+  pixel_url_template?: string;
+  iframe_url_template?: string;
+  postback_secret?: string | null;
 };
 
 export type AffiliateOfferDash = {
