@@ -1,7 +1,10 @@
 /**
  * Theme tokens
- * - white-dwarf: warm stone frame, white sheet, orange data accent
- * - black-hole: true neutral dark, same orange accent
+ * - white-dwarf: light Party-inspired palette
+ * - black-hole: dark grey + orange
+ *
+ * Shared: fonts, radii, weights, tracking (sizes stay stable across themes)
+ * Per-theme: colors only
  */
 
 :root,
@@ -11,115 +14,102 @@
   --display: "Nunito", "Lato", "Helvetica Neue", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --radius: 12px;
-  --radius-pill: 8px;
-  --heading-transform: none;
+  --radius: 16px;
+  --radius-pill: 999px;
+  --heading-transform: uppercase;
   --heading-tracking: -0.03em;
-  --heading-weight: 700;
+  --heading-weight: 800;
 }
 
 :root,
 [data-theme="white-dwarf"] {
-  --fg: #1c1916;
-  --text: #1c1916;
-  --muted: #5f5a54;
-  --faint: #6f6a64;
-  --border: #e4dfd8;
-  --border-strong: #cfc8be;
-  --paper: #f3f0eb;
-  --canvas: #efebe6;
-  --paper-home: #efebe6;
+  --fg: #261e45;
+  --text: #261e45;
+  --muted: #5c5678;
+  --faint: #8a84a3;
+  --border: #d5dff0;
+  --border-strong: #b8c5dc;
+  --paper: #eef4ff;
+  --canvas: #f7f9ff;
+  --paper-home: #e8f0ff;
   --surface: #ffffff;
-  --wash: #efebe6;
-  --wash-soft: #f7f4f0;
-  --ink: #1c1916;
-  --accent: #d94e00;
-  --accent-deep: #b84100;
-  --accent-soft: #f3e4d8;
-  --accent-alt: #8a5a32;
-  --copilot: #3d4a5c;
-  --copilot-mid: #5c6b7e;
-  --copilot-deep: #2a3340;
-  --peach: #c9842a;
-  --notice: #f4ead8;
-  --danger: #b42318;
-  --positive: #1f7a45;
-  --positive-bg: #e5f4eb;
-  --negative: #b42318;
-  --negative-bg: #fdecea;
-  --pending: #9a5b12;
-  --pending-bg: #f4ead8;
-  --focus: #d94e00;
-  --row-hover: color-mix(in srgb, #d94e00 6%, transparent);
-  --scroll-track: #e8e2da;
-  --scroll-thumb: #c4bbb0;
-  --scroll-thumb-hover: #d94e00;
+  --wash: #e4ecfb;
+  --wash-soft: #dce6f8;
+  --ink: #261e45;
+  --accent: #ff5e00;
+  --accent-deep: #e55400;
+  --accent-soft: #ffe3d4;
+  --accent-alt: #bf6dff;
+  --copilot: #6d7cff;
+  --copilot-mid: #9b5cff;
+  --copilot-deep: #2fd0c0;
+  --peach: #ffba00;
+  --notice: #fffb8c;
+  --danger: #cf2e2e;
+  --scroll-track: #e8eefb;
+  --scroll-thumb: #c3b8e8;
+  --scroll-thumb-hover: #ff5e00;
 }
 
 [data-theme="black-hole"] {
-  --paper: #111111;
+  /* Grey ladder (like Party’s blue shades) — darkest → lightest */
+  --paper: #111111; /* page canvas */
   --canvas: #111111;
-  --wash: #161616;
-  --paper-home: #161616;
-  --wash-soft: #1c1c1c;
-  --surface: #1a1a1a;
-  --border: #2c2c2c;
-  --border-strong: #3d3d3d;
-  --fg: #f3f1ee;
-  --text: #eceae6;
-  --muted: #b0aaa3;
-  --faint: #948e87;
-  --ink: #f3f1ee;
-  --accent: #ff5a1f;
-  --accent-deep: #ff7340;
-  --accent-soft: rgba(255, 90, 31, 0.18);
-  --accent-alt: #d7a07a;
-  --copilot: #c8c2ba;
-  --copilot-mid: #a39c94;
-  --copilot-deep: #8a847c;
-  --peach: #e0a36a;
-  --notice: rgba(255, 90, 31, 0.16);
-  --danger: #ff6b5c;
-  --positive: #5dca86;
-  --positive-bg: rgba(93, 202, 134, 0.16);
-  --negative: #ff6b5c;
-  --negative-bg: rgba(255, 107, 92, 0.16);
-  --pending: #e0a36a;
-  --pending-bg: rgba(255, 90, 31, 0.16);
-  --focus: #ff5a1f;
-  --row-hover: rgba(255, 90, 31, 0.1);
-  --scroll-track: #1c1c1c;
-  --scroll-thumb: #4a4a4a;
-  --scroll-thumb-hover: #ff5a1f;
+  --wash: #1a1a1a; /* left nav */
+  --paper-home: #202020; /* topbar */
+  --wash-soft: #2a2a2a; /* quiet panels / stage bed */
+  --surface: #353535; /* elevated cards */
+  --border: #3f3f3f;
+  --border-strong: #555555;
+  --fg: #f4f4f4;
+  --text: #ececec;
+  --muted: #9c9c9c;
+  --faint: #6f6f6f;
+  --ink: #f4f4f4;
+  --accent: #ff3d00;
+  --accent-deep: #ff5620;
+  --accent-soft: rgba(255, 61, 0, 0.22);
+  --accent-alt: #ff8a66;
+  --copilot: #7a86ff;
+  --copilot-mid: #b06bff;
+  --copilot-deep: #3de0cf;
+  --peach: #ff8a66;
+  --notice: rgba(255, 61, 0, 0.2);
+  --danger: #ff5c5c;
+  --scroll-track: #242424;
+  --scroll-thumb: #5a5a5a;
+  --scroll-thumb-hover: #ff3d00;
 }
 
 [data-theme="black-hole"] .nav {
+  position: relative;
+  z-index: 1;
   background: var(--wash);
-  border-right: 0;
-  box-shadow: none;
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 6px 0 18px -10px rgba(0, 0, 0, 0.5);
 }
 
 [data-theme="black-hole"] .nav__link--on {
-  background: #242424;
-  border-color: transparent;
-  box-shadow: none;
+  background: var(--surface);
+  border-color: rgba(255, 61, 0, 0.28);
+  box-shadow: 0 10px 22px -16px rgba(0, 0, 0, 0.55);
 }
 
 [data-theme="black-hole"] .topbar {
-  background: var(--wash);
-  border-bottom-color: transparent;
+  background: color-mix(in srgb, var(--paper-home) 84%, transparent);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
 }
 
 [data-theme="black-hole"] .topbar__link--on,
 [data-theme="black-hole"] .theme-switch__btn--on {
-  background: #242424;
-  box-shadow: none;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
 }
 
 [data-theme="black-hole"] .btn:hover {
-  background: #2a2a2a;
-  border-color: var(--border-strong);
-  color: var(--fg);
+  background: #f0f0f0;
+  border-color: #f0f0f0;
+  color: #1a1a1a;
 }
 
 [data-theme="black-hole"] .btn--primary:hover {
@@ -133,14 +123,14 @@
 }
 
 [data-theme="black-hole"] .nav__glyph {
-  background: transparent;
-  color: var(--muted);
-  box-shadow: none;
+  background: #2f2f2f;
+  color: #f4f4f4;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 
 [data-theme="black-hole"] .nav__link--on .nav__glyph {
-  background: transparent;
-  color: var(--accent);
+  background: var(--accent);
+  color: #fff;
 }
 
 [data-theme="black-hole"] .eyebrow,
@@ -148,53 +138,53 @@
   color: var(--accent);
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1100px) {
   [data-theme="black-hole"] .nav-drawer {
-    background: #161616;
-    border-right-color: var(--border);
+    background: #1a1a1a;
+    border-right-color: rgba(255, 255, 255, 0.1);
   }
 
   [data-theme="black-hole"] .head-actions__menu {
-    background: #1a1a1a;
+    background: #353535;
     border-color: var(--border);
   }
 }
 
 [data-theme="black-hole"] .shell {
-  background: var(--surface);
+  background: var(--wash-soft);
   border: 1px solid var(--border);
-  box-shadow: none;
+  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.65);
 }
 
 [data-theme="black-hole"] .stage {
-  background: var(--surface);
+  background: var(--wash-soft);
 }
 
 [data-theme="black-hole"] .cmdbar {
-  background: transparent;
-  border-bottom-color: var(--border);
-  box-shadow: none;
+  background: linear-gradient(180deg, #2c2c2c, #242424);
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 12px 24px -18px rgba(0, 0, 0, 0.8);
 }
 
 [data-theme="black-hole"] .cmdbar__btn {
-  background: #222;
+  background: #353535;
   border-width: 1px;
-  border-color: var(--border-strong);
+  border-color: rgba(255, 255, 255, 0.14);
   box-shadow: none;
-  color: var(--fg);
+  color: #f4f4f4;
 }
 
 [data-theme="black-hole"] .cmdbar__btn:hover {
-  background: #2a2a2a;
-  border-color: #555;
-  box-shadow: none;
+  background: #3d3d3d;
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow: 0 8px 16px -14px rgba(0, 0, 0, 0.7);
 }
 
 [data-theme="black-hole"] .cmdbar__btn--primary {
   color: #fff;
   background: var(--accent);
   border-color: var(--accent);
-  box-shadow: none;
+  box-shadow: 0 8px 16px -12px rgba(255, 61, 0, 0.7);
 }
 
 [data-theme="black-hole"] .cmdbar__btn--primary:hover {
@@ -220,7 +210,7 @@
 [data-theme="black-hole"] .help-path li,
 [data-theme="black-hole"] .help-facts > div,
 [data-theme="black-hole"] .help-jump button {
-  background: #222;
+  background: #2f2f2f;
   border-color: var(--border);
 }
 
@@ -235,70 +225,70 @@
 [data-theme="black-hole"] .help-url,
 [data-theme="black-hole"] .help-path code,
 [data-theme="black-hole"] .help-examples pre {
-  background: #222;
+  background: #2c2c2c;
   border-color: var(--border);
 }
 
 [data-theme="black-hole"] .help-flow {
-  background: #1c1c1c;
+  background: #242424;
   border-color: var(--border);
 }
 
 [data-theme="black-hole"] .help-flow li {
-  background: #222;
+  background: var(--surface);
   border-color: var(--border);
 }
 
 [data-theme="black-hole"] .help-flow__card--adv {
-  background: #222;
+  background: #2f2f2f;
 }
 
 [data-theme="black-hole"] .help-flow li.help-flow__card--key {
-  background: rgba(255, 90, 31, 0.12);
-  border-color: rgba(255, 90, 31, 0.35);
+  background: rgba(255, 61, 0, 0.16);
+  border-color: rgba(255, 61, 0, 0.35);
 }
 
 [data-theme="black-hole"] .help-flow__card--ms:last-child {
-  background: rgba(255, 90, 31, 0.12);
-  border-color: rgba(255, 90, 31, 0.35);
+  background: rgba(255, 61, 0, 0.16);
+  border-color: rgba(255, 61, 0, 0.35);
 }
 
 [data-theme="black-hole"] .menu-btn {
-  background: #222;
-  border-color: var(--border);
-  color: var(--fg);
+  background: #242424;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f4f4f4;
 }
 
 [data-theme="black-hole"] .menu-btn--open {
-  background: #2a2a2a;
-  border-color: var(--accent);
+  background: #353535;
+  border-color: rgba(255, 61, 0, 0.45);
   color: var(--accent);
 }
 
 [data-theme="black-hole"] .panel--quiet {
-  background: #1c1c1c;
+  background: #2f2f2f;
   border-color: var(--border);
 }
 
 [data-theme="black-hole"] th {
-  background: transparent;
-  color: var(--muted);
-  border-bottom-color: var(--border);
+  background: #2a2a2a;
+  color: #f4f4f4;
+  border-bottom-color: var(--border-strong);
 }
 
 [data-theme="black-hole"] .chips li {
-  background: #222;
-  border-color: var(--border);
+  background: var(--surface);
+  border-color: var(--border-strong);
 }
 
 [data-theme="black-hole"] input,
 [data-theme="black-hole"] select {
-  background: #161616;
+  background: #2c2c2c;
   border-color: var(--border-strong);
   color: var(--fg);
 }
 
 [data-theme="black-hole"] ::selection {
-  background: rgba(255, 90, 31, 0.35);
+  background: rgba(255, 61, 0, 0.35);
   color: #fff;
 }

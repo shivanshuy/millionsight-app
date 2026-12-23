@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { isValidElement, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { api, clearSessionToken, hasSessionToken, setSessionToken } from "./api";
 import { CopilotDock } from "./CopilotDock";
 import { HelpGuide } from "./Help";
@@ -403,6 +403,7 @@ export default function App() {
   useEffect(() => {
     setMenuOpen(false);
     setActionsOpen(false);
+    document.querySelector(".stage__body")?.scrollTo({ top: 0 });
   }, [route]);
 
   useEffect(() => {
@@ -777,17 +778,6 @@ export default function App() {
               <small>Tracking ops</small>
             </span>
           </a>
-          <nav className="topbar__nav" aria-label="Primary">
-            <a
-              className={!registering && !forgot && !resetting ? "topbar__link topbar__link--on" : "topbar__link"}
-              href="#/login"
-            >
-              Login
-            </a>
-            <a className={registering ? "topbar__link topbar__link--on" : "topbar__link"} href="#/register">
-              Register
-            </a>
-          </nav>
           <div className="topbar__actions">
             <ThemeSwitch theme={theme} onChange={setTheme} />
           </div>
@@ -1266,7 +1256,7 @@ export default function App() {
           {!isPublisher && tab === "overview" && summary && (
             <>
               <div className="overview-toolbar">
-                <DateRangeBar from={dateFrom} to={dateTo} onFrom={setDateFrom} onTo={setDateTo} live />
+                <DateRangeBar from={dateFrom} to={dateTo} onFrom={setDateFrom} onTo={setDateTo} />
               </div>
               <section className="metrics">
                 {(
@@ -1301,7 +1291,8 @@ export default function App() {
                     </a>
                   </div>
                   {conversions.filter((c) => c.status === "pending").length ? (
-                    <div className="table-wrap">
+                    <>
+                    <div className="table-wrap hide-phone-table">
                       <table>
                         <thead>
                           <tr>
@@ -1353,6 +1344,49 @@ export default function App() {
                         </tbody>
                       </table>
                     </div>
+                    <div className="table-cards show-phone-cards">
+                      {conversions
+                        .filter((c) => c.status === "pending")
+                        .slice(0, 6)
+                        .map((c) => (
+                          <article key={c.id} className="table-card">
+                            <div className="table-card__top">
+                              <strong>{offers.find((o) => o.id === c.offer_id)?.name || c.offer_id}</strong>
+                              <span>{money(c.payout)}</span>
+                            </div>
+                            <p className="table-card__meta">
+                              {affiliates.find((a) => a.id === c.affiliate_id)?.name || c.affiliate_id}
+                            </p>
+                            <div className="users-actions">
+                              <button
+                                type="button"
+                                className="btn btn--small"
+                                onClick={() =>
+                                  void api
+                                    .approveConversion(c.id)
+                                    .then(() => refresh())
+                                    .catch((e) => setError(e instanceof Error ? e.message : "Approve failed"))
+                                }
+                              >
+                                Approve
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn--small"
+                                onClick={() =>
+                                  void api
+                                    .rejectConversion(c.id)
+                                    .then(() => refresh())
+                                    .catch((e) => setError(e instanceof Error ? e.message : "Reject failed"))
+                                }
+                              >
+                                Reject
+                              </button>
+                            </div>
+                          </article>
+                        ))}
+                    </div>
+                    </>
                   ) : (
                     <EmptyState>No conversions waiting for review in this range.</EmptyState>
                   )}
@@ -1365,7 +1399,8 @@ export default function App() {
                     </a>
                   </div>
                   {stats.length ? (
-                    <div className="table-wrap">
+                    <>
+                    <div className="table-wrap hide-phone-table">
                       <table>
                         <thead>
                           <tr>
@@ -1396,6 +1431,29 @@ export default function App() {
                         </tbody>
                       </table>
                     </div>
+                    <div className="table-cards show-phone-cards">
+                      {Object.values(
+                        stats.reduce<Record<number, { name: string; clicks: number; margin: number }>>((acc, row) => {
+                          const cur = acc[row.offer_id] ?? { name: row.offer_name, clicks: 0, margin: 0 };
+                          cur.clicks += row.clicks;
+                          cur.margin += row.margin;
+                          acc[row.offer_id] = cur;
+                          return acc;
+                        }, {}),
+                      )
+                        .sort((a, b) => b.clicks - a.clicks)
+                        .slice(0, 6)
+                        .map((row) => (
+                          <article key={row.name} className="table-card">
+                            <div className="table-card__top">
+                              <strong>{row.name}</strong>
+                              <span>{money(row.margin)}</span>
+                            </div>
+                            <p className="table-card__meta">{row.clicks} clicks</p>
+                          </article>
+                        ))}
+                    </div>
+                    </>
                   ) : (
                     <EmptyState
                       action={
@@ -1513,18 +1571,19 @@ export default function App() {
                   </a>
                 </div>
                 {advertiserDash?.offers.length ? (
-                  <div className="table-wrap">
+                  <>
+                  <div className="table-wrap hide-phone-table">
                     <table>
                       <thead>
                         <tr>
                           <th>Offer</th>
-                          <th>Clicks</th>
-                          <th>Conv</th>
-                          <th>CR</th>
-                          <th>Revenue</th>
-                          <th>Cap</th>
-                          <th>Today</th>
-                          <th>Usage</th>
+                          <th className="num">Clicks</th>
+                          <th className="num">Conv</th>
+                          <th className="num">CR</th>
+                          <th className="num">Revenue</th>
+                          <th className="num">Cap</th>
+                          <th className="num">Today</th>
+                          <th className="num">Usage</th>
                           <th>Status</th>
                         </tr>
                       </thead>
@@ -1551,6 +1610,27 @@ export default function App() {
                       </tbody>
                     </table>
                   </div>
+                  <div className="table-cards show-phone-cards">
+                    {advertiserDash.offers.map((o) => (
+                      <button
+                        key={o.offer_id}
+                        type="button"
+                        className="table-card table-card--button"
+                        onClick={() => navigate("offers", { kind: "detail", id: o.offer_id })}
+                      >
+                        <span className="table-card__top">
+                          <strong>{o.offer_name}</strong>
+                          <span>{money(o.revenue)}</span>
+                        </span>
+                        <span className="table-card__meta">
+                          {o.clicks} clicks · {o.conversions} conv · {o.cr_percent}% CR · cap {o.daily_cap ?? "—"} · today {o.conversions_today}
+                          {o.cap_used_percent == null ? "" : ` · ${o.cap_used_percent}% used`}
+                        </span>
+                        <StatusPill value={o.status} />
+                      </button>
+                    ))}
+                  </div>
+                  </>
                 ) : (
                   <p className="muted empty">No offers for this advertiser yet.</p>
                 )}
@@ -1654,15 +1734,16 @@ export default function App() {
                   </div>
                 )}
                 {affiliateDash?.offers.length ? (
-                  <div className="table-wrap">
+                  <>
+                  <div className="table-wrap hide-phone-table">
                     <table>
                       <thead>
                         <tr>
                           <th>Offer</th>
-                          <th>Clicks</th>
-                          <th>Conv</th>
-                          <th>CR</th>
-                          <th>Payout</th>
+                          <th className="num">Clicks</th>
+                          <th className="num">Conv</th>
+                          <th className="num">CR</th>
+                          <th className="num">Payout</th>
                           <th>Tracking link</th>
                           <th>Status</th>
                         </tr>
@@ -1691,6 +1772,22 @@ export default function App() {
                       </tbody>
                     </table>
                   </div>
+                  <div className="table-cards show-phone-cards">
+                    {affiliateDash.offers.map((o) => (
+                      <article key={o.offer_id} className="table-card">
+                        <div className="table-card__top">
+                          <strong>{o.offer_name}</strong>
+                          <span>{money(o.payout)}</span>
+                        </div>
+                        <p className="table-card__meta">
+                          {o.clicks} clicks · {o.conversions} conv · {o.cr_percent}% CR
+                        </p>
+                        <LinkCopy url={o.tracking_url} />
+                        <StatusPill value={o.status} />
+                      </article>
+                    ))}
+                  </div>
+                  </>
                 ) : (
                   <p className="muted empty">No offers running for this affiliate yet.</p>
                 )}
@@ -1847,7 +1944,7 @@ export default function App() {
             <section className="panel panel--fill">
               <div className="toolbar">
                 <h2>Offer and affiliate performance</h2>
-                <DateRangeBar from={dateFrom} to={dateTo} onFrom={setDateFrom} onTo={setDateTo} live />
+                <DateRangeBar from={dateFrom} to={dateTo} onFrom={setDateFrom} onTo={setDateTo} />
               </div>
               <Table
                 headers={["Offer", "Affiliate", "Clicks", "Conv", "CR%", "Cost", "Revenue", "Margin"]}
@@ -1906,10 +2003,12 @@ export default function App() {
             <section className="panel panel--fill">
               {!isPublisher && (
                 <div className="toolbar">
-                  <h2>Hold, approve, or reject</h2>
-                  <p className="hint">CPA conversions start pending. CPC click conversions arrive already approved.</p>
+                  <div className="toolbar__copy">
+                    <h2>Hold, approve, or reject</h2>
+                    <p className="hint">CPA conversions start pending. CPC click conversions arrive already approved.</p>
+                  </div>
                   <div className="log-actions">
-                    <DateRangeBar from={dateFrom} to={dateTo} onFrom={setDateFrom} onTo={setDateTo} live />
+                    <DateRangeBar from={dateFrom} to={dateTo} onFrom={setDateFrom} onTo={setDateTo} />
                     <button
                       type="button"
                       className="btn"
@@ -1931,7 +2030,7 @@ export default function App() {
                 <div className="toolbar">
                   <h2>Your conversions</h2>
                   <div className="log-actions">
-                    <DateRangeBar from={dateFrom} to={dateTo} onFrom={setDateFrom} onTo={setDateTo} live />
+                    <DateRangeBar from={dateFrom} to={dateTo} onFrom={setDateFrom} onTo={setDateTo} />
                     <button
                       type="button"
                       className="btn"
@@ -1949,7 +2048,7 @@ export default function App() {
                   </div>
                 </div>
               )}
-              <div className="table-wrap">
+              <div className="table-wrap hide-phone-table">
                 <table>
                   <thead>
                     <tr>
@@ -2034,6 +2133,56 @@ export default function App() {
                   </tbody>
                 </table>
               </div>
+              <div className="table-cards show-phone-cards">
+                {conversions.map((c) => (
+                  <article key={c.id} className="table-card">
+                    <div className="table-card__top">
+                      <strong>
+                        {isPublisher
+                          ? publisherDash?.offers.find((o) => o.offer_id === c.offer_id)?.offer_name || c.offer_id
+                          : offers.find((o) => o.id === c.offer_id)?.name || c.offer_id}
+                      </strong>
+                      <span>{money(c.payout)}</span>
+                    </div>
+                    <p className="table-card__meta">
+                      #{c.id} ·{" "}
+                      {isPublisher
+                        ? me?.name || c.affiliate_id
+                        : affiliates.find((a) => a.id === c.affiliate_id)?.name || c.affiliate_id}{" "}
+                      · {stamp(c.created_at)}
+                    </p>
+                    <StatusPill value={c.status} />
+                    {!isPublisher && c.status === "pending" && (
+                      <div className="users-actions">
+                        <button
+                          type="button"
+                          className="btn btn--small"
+                          onClick={() =>
+                            void api
+                              .approveConversion(c.id)
+                              .then(() => refresh())
+                              .catch((e) => setError(e instanceof Error ? e.message : "Approve failed"))
+                          }
+                        >
+                          Approve
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn--small"
+                          onClick={() =>
+                            void api
+                              .rejectConversion(c.id)
+                              .then(() => refresh())
+                              .catch((e) => setError(e instanceof Error ? e.message : "Reject failed"))
+                          }
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
               {!conversions.length && (
                 <EmptyState>No conversions yet. CPA waits for a postback; CPC records on the click.</EmptyState>
               )}
@@ -2087,6 +2236,7 @@ export default function App() {
                 </form>
                 <Table
                   headers={["ID", "Affiliate", "Amount", "Status", "Note", "Time"]}
+                  numeric={[0, 2]}
                   rows={payouts.map((p) => [
                     p.id,
                     affiliates.find((a) => a.id === p.affiliate_id)?.name || p.affiliate_id,
@@ -2132,13 +2282,13 @@ export default function App() {
                     Create invoice
                   </button>
                 </form>
-                <div className="table-wrap">
+                <div className="table-wrap hide-phone-table">
                   <table>
                     <thead>
                       <tr>
-                        <th>ID</th>
+                        <th className="num">ID</th>
                         <th>Advertiser</th>
-                        <th>Amount</th>
+                        <th className="num">Amount</th>
                         <th>Status</th>
                         <th>Note</th>
                         <th>Time</th>
@@ -2148,9 +2298,9 @@ export default function App() {
                     <tbody>
                       {invoices.map((inv) => (
                         <tr key={inv.id}>
-                          <td>{inv.id}</td>
+                          <td className="num">{inv.id}</td>
                           <td>{advertisers.find((a) => a.id === inv.advertiser_id)?.name || inv.advertiser_id}</td>
-                          <td>₹{inv.amount}</td>
+                          <td className="num">₹{inv.amount}</td>
                           <td>{inv.status}</td>
                           <td>{inv.note || "—"}</td>
                           <td>{stamp(inv.created_at)}</td>
@@ -2177,6 +2327,36 @@ export default function App() {
                     </tbody>
                   </table>
                 </div>
+                <div className="table-cards show-phone-cards">
+                  {invoices.map((inv) => (
+                    <article key={inv.id} className="table-card">
+                      <div className="table-card__top">
+                        <strong>{advertisers.find((a) => a.id === inv.advertiser_id)?.name || inv.advertiser_id}</strong>
+                        <span>₹{inv.amount}</span>
+                      </div>
+                      <p className="table-card__meta">
+                        #{inv.id} · {inv.status} · {stamp(inv.created_at)}
+                      </p>
+                      {inv.note && <p className="table-card__meta">{inv.note}</p>}
+                      {inv.status !== "paid" ? (
+                        <button
+                          type="button"
+                          className="btn btn--small"
+                          onClick={() =>
+                            void api
+                              .markInvoicePaid(inv.id)
+                              .then(() => refresh())
+                              .catch((e) => setError(e instanceof Error ? e.message : "Could not mark paid"))
+                          }
+                        >
+                          Mark paid
+                        </button>
+                      ) : (
+                        <span className="muted">Paid</span>
+                      )}
+                    </article>
+                  ))}
+                </div>
               </section>
             </>
           )}
@@ -2186,7 +2366,7 @@ export default function App() {
               <div className="toolbar">
                 <h2>Your clicks</h2>
                 <div className="log-actions">
-                  <DateRangeBar from={dateFrom} to={dateTo} onFrom={setDateFrom} onTo={setDateTo} live />
+                  <DateRangeBar from={dateFrom} to={dateTo} onFrom={setDateFrom} onTo={setDateTo} />
                   <button
                     type="button"
                     className="btn"
@@ -2225,6 +2405,7 @@ export default function App() {
             <section className="panel panel--fill">
               <Table
                 headers={["ID", "Amount", "Status", "Note", "Time"]}
+                numeric={[0, 1]}
                 rows={payouts.map((p) => [p.id, `₹${p.amount}`, p.status, p.note || "—", stamp(p.created_at)])}
               />
               {!payouts.length && <p className="muted empty">No payouts yet.</p>}
@@ -2504,7 +2685,8 @@ function ListPage({
     <section className="panel panel--fill">
       <p className="muted list-hint">Select a row to open details.</p>
       {rows.length ? (
-        <div className="table-wrap">
+        <>
+        <div className="table-wrap hide-phone-table">
           <table>
             <thead>
               <tr>
@@ -2528,6 +2710,30 @@ function ListPage({
             </tbody>
           </table>
         </div>
+        <div className="table-cards show-phone-cards">
+          {rows.map((r) => {
+            const nameIndex = headers.findIndex((header) => header.toLowerCase() === "name");
+            const titleIndex = nameIndex >= 0 ? nameIndex : 0;
+            const meta = headers
+              .map((header, index) => ({ header, index }))
+              .filter(({ index }) => index !== titleIndex && index !== statusIndex)
+              .map(({ header, index }) => {
+                const value = /^(rev|pay)$/i.test(header) ? money(r.cells[index]) : r.cells[index];
+                return `${header} ${value}`;
+              })
+              .join(" · ");
+            return (
+              <button key={r.id} type="button" className="table-card table-card--button" onClick={() => onOpen(r.id)}>
+                <span className="table-card__top">
+                  <strong>{r.cells[titleIndex]}</strong>
+                  {statusIndex >= 0 ? <StatusPill value={r.cells[statusIndex]} /> : null}
+                </span>
+                <span className="table-card__meta">{meta}</span>
+              </button>
+            );
+          })}
+        </div>
+        </>
       ) : (
         <EmptyState>{empty}</EmptyState>
       )}
@@ -2648,7 +2854,8 @@ function UsersAccess({
             </p>
           )}
           {users.length ? (
-            <div className="table-wrap">
+            <>
+            <div className="table-wrap hide-phone-table">
               <table>
                 <thead>
                   <tr>
@@ -2701,6 +2908,48 @@ function UsersAccess({
                 </tbody>
               </table>
             </div>
+            <div className="table-cards show-phone-cards">
+              {users.map((row) => (
+                <article key={row.id} className="table-card">
+                  <div className="table-card__top">
+                    <strong>{row.name}</strong>
+                    <span>{row.status}</span>
+                  </div>
+                  <p className="table-card__meta">
+                    {row.email} · {row.role}
+                  </p>
+                  {row.id === me.id ? (
+                    <span className="muted">You</span>
+                  ) : (
+                    <div className="users-actions">
+                      {row.status !== "active" && (
+                        <button type="button" className="btn btn--small" onClick={() => void setStatus(row.id, "approve")}>
+                          Approve
+                        </button>
+                      )}
+                      {row.status === "active" && (
+                        <>
+                          <button type="button" className="btn btn--small" onClick={() => void setStatus(row.id, "disable")}>
+                            Disable
+                          </button>
+                          <button type="button" className="btn btn--small" onClick={() => void issueReset(row.id)}>
+                            Reset link
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn--small"
+                            onClick={() => void setRole(row.id, row.role === "admin" ? "operator" : "admin")}
+                          >
+                            {row.role === "admin" ? "Make operator" : "Make admin"}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </article>
+              ))}
+            </div>
+            </>
           ) : (
             <p className="muted empty">No users yet.</p>
           )}
@@ -3047,23 +3296,20 @@ function DateRangeBar({
   to,
   onFrom,
   onTo,
-  live,
 }: {
   from: string;
   to: string;
   onFrom: (value: string) => void;
   onTo: (value: string) => void;
-  live?: boolean;
 }) {
   return (
     <div className="date-range">
-      {live && <span className="date-range__live">Live · 5s</span>}
-      <label>
-        From
+      <label className="date-range__field">
+        <span>From</span>
         <input type="date" value={from} onChange={(e) => onFrom(e.target.value)} />
       </label>
-      <label>
-        To
+      <label className="date-range__field">
+        <span>To</span>
         <input type="date" value={to} onChange={(e) => onTo(e.target.value)} />
       </label>
     </div>
@@ -3080,29 +3326,62 @@ function Table({
   numeric?: number[];
 }) {
   return (
-    <div className="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            {headers.map((h, index) => (
-              <th key={h} className={numeric.includes(index) ? "num" : undefined}>
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={i}>
-              {r.map((c, j) => (
-                <td key={j} className={numeric.includes(j) ? "num" : undefined}>
-                  {c}
-                </td>
+    <>
+      <div className="table-wrap hide-phone-table">
+        <table>
+          <thead>
+            <tr>
+              {headers.map((h, index) => (
+                <th key={h} className={numeric.includes(index) ? "num" : undefined}>
+                  {h}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={i}>
+                {r.map((c, j) => (
+                  <td key={j} className={numeric.includes(j) ? "num" : undefined}>
+                    {c}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="table-cards show-phone-cards">
+        {rows.map((r, i) => {
+          const titleIndex = Math.max(
+            0,
+            headers.findIndex((header) => /^(offer|affiliate|name)$/i.test(header)),
+          );
+          const statusIndex = headers.findIndex((header, index) => {
+            if (/^(status|result)$/i.test(header)) return true;
+            const cell = r[index];
+            return isValidElement(cell) && cell.type === StatusPill;
+          });
+          return (
+            <article key={i} className="table-card">
+              <div className="table-card__top">
+                <strong>{r[titleIndex]}</strong>
+                {statusIndex >= 0 ? r[statusIndex] : null}
+              </div>
+              <p className="table-card__meta">
+                {headers.map((header, index) => {
+                  if (index === titleIndex || index === statusIndex) return null;
+                  return (
+                    <span key={header} className="table-card__fact">
+                      <span>{header}</span> {r[index]}
+                    </span>
+                  );
+                })}
+              </p>
+            </article>
+          );
+        })}
+      </div>
+    </>
   );
 }

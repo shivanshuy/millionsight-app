@@ -210,18 +210,18 @@ export function Intelligence({
                       <thead>
                         <tr>
                           <th>Publisher</th>
-                          <th>Clicks</th>
-                          <th>Share</th>
-                          <th>CR</th>
+                          <th className="num">Clicks</th>
+                          <th className="num">Share</th>
+                          <th className="num">CR</th>
                         </tr>
                       </thead>
                       <tbody>
                         {(row.facts.latest_publishers || []).slice(0, 6).map((pub) => (
                           <tr key={pub.affiliate_name}>
                             <td>{pub.affiliate_name}</td>
-                            <td>{pub.clicks}</td>
-                            <td>{pub.click_share}%</td>
-                            <td>{pub.cr_percent}%</td>
+                            <td className="num">{pub.clicks}</td>
+                            <td className="num">{pub.click_share}%</td>
+                            <td className="num">{pub.cr_percent}%</td>
                           </tr>
                         ))}
                       </tbody>
@@ -342,23 +342,23 @@ export function Intelligence({
                   <tbody>
                     <tr>
                       <td>Missing from advertiser report</td>
-                      <td>{selectedRun.missing_count}</td>
+                      <td className="num">{selectedRun.missing_count}</td>
                     </tr>
                     <tr>
                       <td>Rejected by advertiser</td>
-                      <td>{selectedRun.rejected_count}</td>
+                      <td className="num">{selectedRun.rejected_count}</td>
                     </tr>
                     <tr>
                       <td>Status mismatch</td>
-                      <td>{selectedRun.mismatch_count}</td>
+                      <td className="num">{selectedRun.mismatch_count}</td>
                     </tr>
                     <tr>
                       <td>Duplicate transaction ids</td>
-                      <td>{selectedRun.duplicate_count}</td>
+                      <td className="num">{selectedRun.duplicate_count}</td>
                     </tr>
                     <tr>
                       <td>Extra in advertiser report</td>
-                      <td>{selectedRun.extra_count}</td>
+                      <td className="num">{selectedRun.extra_count}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -395,9 +395,9 @@ export function Intelligence({
                         </button>
                       </td>
                       <td>{row.facts.advertiser_name || row.advertiser_id}</td>
-                      <td>{row.missing_count}</td>
-                      <td>{row.mismatch_count}</td>
-                      <td>{money(row.disputed_revenue)}</td>
+                      <td className="num">{row.missing_count}</td>
+                      <td className="num">{row.mismatch_count}</td>
+                      <td className="num">{money(row.disputed_revenue)}</td>
                     </tr>
                   ))}
                 </tbody>
