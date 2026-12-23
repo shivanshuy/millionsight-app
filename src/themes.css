@@ -36,7 +36,6 @@
   --wash: #e4ecfb;
   --wash-soft: #dce6f8;
   --login-aside: #e7eefb;
-  --login-aside-warm: #f6e4d8;
   --login-form: #ffffff;
   --ink: #261e45;
   --accent: #ff5e00;
@@ -63,7 +62,6 @@
   --wash-soft: #2a2a2a; /* quiet panels / stage bed */
   --surface: #353535; /* elevated cards */
   --login-aside: #1a1a1a;
-  --login-aside-warm: #2a1c16;
   --login-form: #242424;
   --border: #3f3f3f;
   --border-strong: #555555;
@@ -280,11 +278,6 @@
   background: #2a2a2a;
   color: #f4f4f4;
   border-bottom-color: var(--border-strong);
-}
-
-[data-theme="black-hole"] .chips li {
-  background: color-mix(in srgb, var(--surface) 82%, var(--accent) 18%);
-  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
 }
 
 [data-theme="black-hole"] input,

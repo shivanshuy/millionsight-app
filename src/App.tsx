@@ -785,22 +785,47 @@ export default function App() {
 
         <div className="shell login-shell">
           <aside className="login-copy">
-            <p className="eyebrow">Tracking ops</p>
-            <h1>See every click. Sync every conversion.</h1>
-            <p className="lead">
-              Offers, tracking links, postbacks, and margin in one operator panel.
-            </p>
-            <ul className="chips">
-              <li>Offers</li>
-              <li>Tracking links</li>
-              <li>Postbacks</li>
-              <li>Margin</li>
-            </ul>
+            <div className="login-copy__body">
+              <p className="eyebrow">Tracking ops</p>
+              <h1>
+                See every <em>click</em>. Sync every conversion.
+              </h1>
+              <p className="lead">
+                <strong>Offers</strong>, <strong>tracking links</strong>, <strong>postbacks</strong>, and <strong>margin</strong> in one operator panel.
+              </p>
+              <div className="login-art" aria-hidden="true">
+                <svg viewBox="0 0 640 220" role="presentation">
+                  <rect className="login-art__plate" x="8" y="18" width="196" height="168" rx="22" />
+                  <rect className="login-art__window" x="28" y="40" width="156" height="124" rx="14" />
+                  <circle className="login-art__dot" cx="48" cy="58" r="4" />
+                  <circle className="login-art__dot" cx="62" cy="58" r="4" />
+                  <circle className="login-art__dot" cx="76" cy="58" r="4" />
+                  <rect className="login-art__line" x="44" y="78" width="78" height="8" rx="4" />
+                  <rect className="login-art__line" x="44" y="94" width="52" height="8" rx="4" />
+                  <rect className="login-art__cta" x="44" y="118" width="64" height="22" rx="11" />
+                  <path className="login-art__cursor" d="M118 112 L118 154 L130 144 L140 166 L150 161 L140 140 L156 140 Z" />
+
+                  <path className="login-art__path" d="M214 110 H262" />
+                  <rect className="login-art__link" x="272" y="90" width="58" height="40" rx="20" />
+                  <rect className="login-art__link" x="308" y="90" width="58" height="40" rx="20" />
+                  <path className="login-art__path" d="M376 110 H414" />
+
+                  <g transform="translate(430 78) scale(2.15)">
+                    <path className="login-art__loop" d="M21 12a9 9 0 1 1-3.2-6.9" />
+                    <path className="login-art__arrow" d="M21 3.5v6.2h-6.2" />
+                  </g>
+                  <path className="login-art__path" d="M506 110 H528" />
+
+                  <rect className="login-art__bar" x="542" y="128" width="18" height="36" rx="4" />
+                  <rect className="login-art__bar" x="568" y="104" width="18" height="60" rx="4" />
+                  <rect className="login-art__bar login-art__bar--hot" x="594" y="76" width="18" height="88" rx="4" />
+                </svg>
+              </div>
+            </div>
           </aside>
 
           {forgot ? (
             <form className="panel login-panel" id="forgot" onSubmit={onForgot}>
-              <div className="login-panel__orb" aria-hidden />
               <p className="eyebrow">Account recovery</p>
               <h2>Forgot password.</h2>
               <label>
@@ -821,7 +846,6 @@ export default function App() {
             </form>
           ) : resetting ? (
             <form className="panel login-panel" id="reset" onSubmit={onReset}>
-              <div className="login-panel__orb" aria-hidden />
               <p className="eyebrow">Account recovery</p>
               <h2>Choose a new password.</h2>
               <label>
@@ -856,7 +880,6 @@ export default function App() {
             </form>
           ) : registering ? (
             <form className="panel login-panel" id="register" onSubmit={onRegister}>
-              <div className="login-panel__orb" aria-hidden />
               <p className="eyebrow">New operator</p>
               <h2>Create an account.</h2>
               <label>
@@ -900,7 +923,6 @@ export default function App() {
             </form>
           ) : (
             <form className="panel login-panel" id="login" onSubmit={onLogin}>
-              <div className="login-panel__orb" aria-hidden />
               <p className="eyebrow">Operator access</p>
               <h2>Sign in to the panel</h2>
               <label>

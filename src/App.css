@@ -511,33 +511,14 @@ p {
 
 .shell.login-shell {
   --login-inset: clamp(1.35rem, 2.6vw, 2.1rem);
-  --login-split: 57.5%;
   grid-template-columns: 1.15fr 0.85fr;
-  grid-template-rows: max-content;
-  align-content: safe center;
+  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-content: stretch;
   align-items: stretch;
   min-height: 0;
   overflow: auto;
   scrollbar-gutter: stable;
-  background-color: var(--login-form);
-  background-image:
-    linear-gradient(to right, var(--accent) 0 4px, transparent 4px),
-    radial-gradient(
-      ellipse 58% 48% at 0% 100%,
-      color-mix(in srgb, var(--login-aside-warm) 88%, var(--accent) 12%) 0%,
-      transparent 72%
-    ),
-    linear-gradient(
-      180deg,
-      var(--login-aside) 0%,
-      color-mix(in srgb, var(--login-aside) 78%, var(--login-aside-warm)) 100%
-    ),
-    linear-gradient(
-      to right,
-      transparent 0 var(--login-split),
-      var(--border) var(--login-split) calc(var(--login-split) + 1px),
-      var(--login-form) calc(var(--login-split) + 1px) 100%
-    );
+  background: var(--login-form);
 }
 
 /* Nav — soft card rail */
@@ -2204,53 +2185,119 @@ tr:hover td {
 
 /* Login — spacious typographic split */
 .login-copy {
-  padding: var(--login-inset) clamp(1.2rem, 2.4vw, 2rem);
+  grid-column: 1;
+  grid-row: 1 / -1;
+  display: grid;
+  grid-template-rows: subgrid;
+  min-height: 0;
+  padding: 0;
+  background: var(--login-aside);
+  box-shadow: inset 4px 0 0 var(--accent);
+  border-right: 1px solid var(--border-strong);
+}
+
+.login-copy__body {
+  grid-row: 2;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
   gap: 1rem;
-  background: transparent;
-  border-right: 0;
+  padding: var(--login-inset) clamp(1.2rem, 2.4vw, 2rem);
 }
 
 .login-copy h1 {
-  margin: 0.28rem 0 0.15rem;
+  margin: 0.15rem 0 0.2rem;
+  width: 100%;
   font-family: var(--display);
-  font-size: clamp(1.66rem, 2.7vw, 2.08rem);
-  letter-spacing: var(--heading-tracking, -0.035em);
-  line-height: 0.98;
+  font-size: clamp(2rem, 3.2vw, 2.85rem);
+  letter-spacing: -0.045em;
+  line-height: 0.96;
   font-weight: var(--heading-weight, 800);
   color: var(--fg);
   text-transform: var(--heading-transform, uppercase);
 }
 
+.login-copy h1 em {
+  font-style: normal;
+  color: var(--accent);
+}
+
 .lead {
-  max-width: 34ch;
+  width: 100%;
+  max-width: none;
+  margin-top: 0.35rem;
   color: var(--muted);
-  line-height: 1.5;
-  font-size: 1.02rem;
+  line-height: 1.55;
+  font-size: 1.05rem;
 }
 
-.chips {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  padding: 0;
-  margin: 0.5rem 0 0;
-}
-
-.chips li {
-  padding: 0.38rem 0.7rem;
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--surface) 86%, var(--accent-soft));
+.lead strong {
   color: var(--fg);
-  font-size: 0.88rem;
-  font-weight: 600;
-  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+  font-weight: 700;
+}
+
+.login-art {
+  width: 100%;
+  margin-top: 0.35rem;
+}
+
+.login-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.login-art__plate {
+  fill: color-mix(in srgb, var(--surface) 72%, var(--login-aside));
+}
+
+.login-art__window {
+  fill: var(--surface);
+  stroke: color-mix(in srgb, var(--fg) 16%, transparent);
+  stroke-width: 2;
+}
+
+.login-art__line {
+  fill: color-mix(in srgb, var(--fg) 18%, transparent);
+}
+
+.login-art__cta {
+  fill: var(--accent);
+}
+
+.login-art__path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--fg) 28%, transparent);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.login-art__cursor {
+  fill: var(--fg);
+}
+
+.login-art__link,
+.login-art__loop,
+.login-art__arrow {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.login-art__dot,
+.login-art__bar {
+  fill: color-mix(in srgb, var(--fg) 72%, var(--login-aside));
+}
+
+.login-art__bar--hot {
+  fill: var(--accent);
 }
 
 .login-panel {
+  grid-column: 2;
+  grid-row: 2;
   margin: var(--login-inset);
   align-self: start;
   display: grid;
@@ -2263,17 +2310,6 @@ tr:hover td {
   border-radius: calc(var(--radius) + 2px);
   padding: var(--login-inset);
   box-shadow: 0 18px 40px -28px color-mix(in srgb, var(--ink) 30%, transparent);
-}
-
-.login-panel__orb {
-  position: absolute;
-  top: -2.5rem;
-  right: -2rem;
-  width: 8rem;
-  height: 8rem;
-  border-radius: 999px;
-  background: var(--accent);
-  opacity: 0.95;
 }
 
 .login-panel .eyebrow,
@@ -2541,19 +2577,27 @@ tr:hover td {
   }
 
   .login-copy {
+    grid-column: 1;
+    grid-row: auto;
+    display: flex;
+    flex-direction: column;
     border-right: 0;
     border-bottom: 1px solid var(--border);
-    justify-content: flex-start;
+  }
+
+  .login-copy__body {
     padding: 1.05rem 0.95rem 0.95rem;
   }
 
   .login-panel {
+    grid-column: 1;
+    grid-row: auto;
     margin: 1rem;
     padding: 1.05rem 0.95rem 1.1rem;
   }
 
   .login-copy h1 {
-    font-size: clamp(1.46rem, 6.4vw, 1.78rem);
+    font-size: clamp(1.7rem, 7.2vw, 2.05rem);
   }
 }
 
@@ -2565,36 +2609,34 @@ tr:hover td {
   }
 
   .login-copy {
-    background-color: var(--login-aside);
-    background-image:
-      linear-gradient(to right, var(--accent) 0 4px, transparent 4px),
-      radial-gradient(
-        ellipse 80% 70% at 0% 100%,
-        color-mix(in srgb, var(--login-aside-warm) 88%, var(--accent) 12%) 0%,
-        transparent 74%
-      ),
-      linear-gradient(
-        180deg,
-        var(--login-aside) 0%,
-        color-mix(in srgb, var(--login-aside) 78%, var(--login-aside-warm)) 100%
-      );
+    background: var(--login-aside);
+    background-image: none;
   }
 }
 
 @media (max-width: 960px) and (min-width: 700px) {
   .shell.login-shell {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-    grid-template-rows: max-content;
-    align-content: safe center;
+    grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-content: stretch;
   }
 
   .login-copy {
-    border-right: 0;
+    grid-column: 1;
+    grid-row: 1 / -1;
+    display: grid;
+    grid-template-rows: subgrid;
+    border-right: 1px solid var(--border-strong);
     border-bottom: 0;
+  }
+
+  .login-copy__body {
     padding: var(--login-inset) clamp(1.1rem, 2.2vw, 1.6rem);
   }
 
   .login-panel {
+    grid-column: 2;
+    grid-row: 2;
     margin: var(--login-inset);
     padding: var(--login-inset);
     align-self: start;
@@ -2903,7 +2945,7 @@ tr:hover td {
     height: min(34rem, calc(100dvh - var(--topbar-h) - 1.1rem));
   }
 
-  .login-copy,
+  .login-copy__body,
   .login-panel {
     padding: 0.85rem 0.75rem 0.9rem;
   }
